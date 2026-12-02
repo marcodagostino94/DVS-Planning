@@ -1,0 +1,20 @@
+Planning DVS 51.7
+- Solo iPhone: card estese su tutta la riga della sala, con altezza determinata dai contenuti più grandi e dalle giornate con più turni.
+- Note complete e montatore al fondo; eliminati gli spazi dei turni assenti su iPhone.
+- Mac, iPad, database e Backup Agent 2.4.0 invariati. Nessuna nuova SQL o reinstallazione Agent.
+
+Planning DVS 51.6
+- Incluso SQL 004, già applicato: il controllo database delle sovrapposizioni esclude i turni con X in ingresso e quelli già presenti.
+- Collegamenti delle variazioni e controlli per i turni attivi mantenuti.
+- Incluso Backup Agent 2.4.0, identico alla 51.5, con nuovo Excel confermato.
+- Versione, manifest e riferimenti cache aggiornati; grafica invariata.
+
+Planning DVS 51.5
+- Incluso Backup Agent 2.4.0 con nuovo Excel generato senza template.
+- Corrette corrispondenze sala/remoto tramite codici identificativi diretti.
+- Un turno in due celle; dodici mesi; settimane identiche al Planning.
+- Programmi in stampatello, grassetti e note complete, montatore separato.
+- Colori dei turni, X con sfondo rosso, provvisori senza riempimento.
+- Blocchi sala esclusi soltanto dagli Excel.
+- Regole dei due anni e delle sette copie complete invariate.
+- Nessuna nuova migrazione SQL o modifica al Planning dell’app.

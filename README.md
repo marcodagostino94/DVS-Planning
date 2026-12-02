@@ -1,12 +1,17 @@
-# Planning DVS 51.5 — Backup Agent 2.4.0
+# Planning DVS 51.7 — Backup Agent 2.4.0
 
-## Installazione dell’aggiornamento
-1. Pubblicare il contenuto di questa cartella con index.html alla radice.
-2. Nell’app aggiornata aprire Backup e scaricare il nuovo Backup Agent 2.4.0.
-3. Sul Mac autorizzato, attendere che un eventuale backup in corso termini ed eseguire l’installazione sopra la versione precedente. Cartella scelta, configurazione e stato vengono mantenuti.
-4. Eseguire un backup manuale dall’utility del Backup Agent e controllare i nuovi Excel. Non serve spostare o cancellare le copie precedenti.
+## Correzione iPhone
+Le card riempiono l’altezza della riga della sala. Note e più turni determinano l’altezza necessaria; una card singola si estende per tutta la giornata, più card condividono lo spazio disponibile. Nessuno spazio riservato ai turni assenti. Modifica limitata a iPhone, verticale e orizzontale; Mac e iPad invariati.
 
-Nessun nuovo SQL. Se è già installata e configurata la 51.4, non ripetere le migrazioni. Gli script database 001–003 sono conservati per installazioni precedenti: valgono le istruzioni delle rispettive versioni.
+## Aggiornamento dalla 51.5 o 51.6
+Pubblicare il contenuto di questa cartella con index.html alla radice, sostituendo i file precedenti. Attendere la pubblicazione GitHub Pages e verificare la versione 51.7 nell’app.
+
+Il Backup Agent 2.4.0 è incluso e invariato: se già installato e funzionante, NON reinstallarlo. Per aggiornare un Agent precedente, scaricarlo dalla sezione Backup dell’app e installarlo sopra quello esistente sul Mac autorizzato, quando nessun backup è in corso; poi eseguire un backup manuale. Configurazione e copie precedenti vengono mantenute.
+
+## Correzione disponibilità dei turni con X
+Il file database/004_escludi_x_sovrapposizioni.sql contiene la correzione della funzione prevent_room_overlap: le X non occupano disponibilità, sia quando vengono spostate sia quando sono già nella sala di destinazione. I turni attivi conservano il controllo sulle sovrapposizioni. Nessun turno o collegamento viene riscritto dallo script.
+
+Sul database in uso questa correzione è GIÀ STATA ESEGUITA e confermata: NON occorre ripeterla. Per altri database con gli script 001–003 già applicati, eseguire 004 una volta nel SQL Editor di Supabase. Caricare lo ZIP su GitHub non esegue gli script SQL. Gli script 001–003 restano conservati per la cronologia e gli aggiornamenti da versioni precedenti; non rieseguirli sul database già aggiornato.
 
 ## Nuovo Excel
 Il file viene costruito dal programma: il vecchio template vuoto non viene più letto.
@@ -30,4 +35,6 @@ Ogni copia contiene Planning_ANNO.xlsx, Planning_ANNO_SUCCESSIVO.xlsx e il JSON 
 Il JSON conserva i dati applicativi e i collegamenti delle variazioni. Orario automatico, autorizzazione del Mac, semaforo 24 ore e notifiche di stato restano quelli esistenti.
 
 ## Verifica
-Controlli locali sull’export e sulla conservazione. Installazione e avvio del servizio macOS da verificare sul Mac autorizzato con il primo backup manuale. Nessuna scrittura sul database reale effettuata durante lo sviluppo.
+Backup Agent 2.4.0 e nuovo Excel già provati e confermati sul Mac dall’utente con la 51.5. Correzione SQL 004 applicata e confermata sul database in uso il 26 novembre 2026. Pacchetto Agent identico a quello della 51.5.
+
+Verifica 51.7: sintassi JavaScript e integrità del pacchetto controllate; SQL e installer Agent identici alla 51.6. Resa visiva iPhone da confermare sul dispositivo (browser di test locale non disponibile).
