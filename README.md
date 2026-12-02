@@ -35,6 +35,11 @@ Ogni copia contiene Planning_ANNO.xlsx, Planning_ANNO_SUCCESSIVO.xlsx e il JSON 
 Il JSON conserva i dati applicativi e i collegamenti delle variazioni. Orario automatico, autorizzazione del Mac, semaforo 24 ore e notifiche di stato restano quelli esistenti.
 
 ## Verifica
+<<<<<<< HEAD
 Backup Agent 2.4.0 e nuovo Excel già provati e confermati sul Mac dall’utente con la 51.5. Correzione SQL 004 applicata e confermata sul database in uso il 26 novembre 2026. Pacchetto Agent identico a quello della 51.5.
 
 Verifica 51.7: sintassi JavaScript e integrità del pacchetto controllate; SQL e installer Agent identici alla 51.6. Resa visiva iPhone da confermare sul dispositivo (browser di test locale non disponibile).
+=======
+Controlli locali sull’export e sulla conservazione. Installazione e avvio del servizio macOS da verificare sul Mac autorizzato con il primo backup manuale. Nessuna scrittura sul database reale effettuata durante lo sviluppo.
+Versione corrente: Planning DVS 51.5
+>>>>>>> 6c7910fd24f3226861c538b3a72fe91a837c5bcb
