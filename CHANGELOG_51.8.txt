@@ -1,0 +1,11 @@
+Planning DVS 51.8
+- Menu NON ESEGUITO / Ripristina turno sul singolo turno.
+- X e nota automatica NON ESEGUITO, note originali conservate.
+- Sala libera e assegnazione montatore rimossa; Schema turni e Variabili mantengono le ore fatturabili.
+- Stato dedicato nel database, indipendente dalle note e dalle variazioni.
+- Ripristino atomico con controllo disponibilità e protezione dai dati obsoleti.
+- Collegamenti di variazione conservati; spostamento tra sale coerente.
+- SQL incrementale 005_non_eseguito.sql da eseguire prima della pubblicazione.
+- Backup Agent 2.4.1: Excel con X NON ESEGUITO, JSON con stato completo.
+- Regole sette copie, doppio anno e dodici mesi invariate.
+- Conservate le card iPhone a tutta altezza della 51.7.

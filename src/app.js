@@ -1,4 +1,4 @@
-// Planning DVS 51.7
+// Planning DVS 51.8
 
 const ROOMS = [
   ...Array.from({ length: 15 }, (_, index) => ({
@@ -324,10 +324,11 @@ async function restoreShiftHistory(sourceStack, destinationStack, actionName) {
   const historyState=sourceStack[sourceStack.length-1].state;
   const allIds=new Set([...shifts,...historyState].map(s=>s.id));
   if ([...allIds].some(id=>{
-    if (!hasVariationLink(id)) return false;
     const a=shifts.find(s=>s.id===id), b=historyState.find(s=>s.id===id);
-    return !a || !b || !sameSlot(a,b) || a.isVaried!==b.isVaried;
-  })) { showToast('Questa operazione coinvolge una variazione: usa Modifica o Annulla variazione.'); return; }
+    if (a && b && Boolean(a.isNotExecuted)!==Boolean(b.isNotExecuted)) return true;
+    if (!hasVariationLink(id)) return false;
+    return !a || !b || !sameSlot(a,b) || a.isVaried!==b.isVaried || Boolean(a.isNotExecuted)!==Boolean(b.isNotExecuted);
+  })) { showToast('Questa operazione coinvolge una variazione o un cambio NON ESEGUITO: usa il relativo comando del turno.'); return; }
   shiftHistoryBusy = true;
   try {
     const entry = sourceStack.pop();
@@ -435,7 +436,7 @@ function timeToMinutes(value) {
 }
 
 function overlaps(a, b) {
-  return !isVariedShift(a) && !isVariedShift(b) && timeToMinutes(a.start) < timeToMinutes(b.end)
+  return !isInactiveShift(a) && !isInactiveShift(b) && timeToMinutes(a.start) < timeToMinutes(b.end)
     && timeToMinutes(b.start) < timeToMinutes(a.end);
 }
 
@@ -463,10 +464,10 @@ function fullEmployeeName(editor) {
 }
 
 function editorConflict(shift) {
-  if (!shift.editorId || isVariedShift(shift)) return false;
+  if (!shift.editorId || isInactiveShift(shift)) return false;
   return shifts.some(other =>
     other.id !== shift.id
-    && !isVariedShift(other)
+    && !isInactiveShift(other)
     && other.date === shift.date
     && other.editorId === shift.editorId
   );
@@ -601,6 +602,7 @@ function pasteCopiedShifts() {
       ...source,
       id: isCut ? source.id : crypto.randomUUID(),
       isVaried: isCut ? Boolean(source.isVaried) : false,
+      isNotExecuted: isCut ? Boolean(source.isNotExecuted) : false,
       confirmed: isCut ? Boolean(source.confirmed) : false,
       confirmedAt: null,
       room: targetRoom.id,
@@ -698,7 +700,10 @@ function showContextMenu(event, targetCell) {
   contextMenu.querySelector('[data-action="edit"]').textContent = selected.length > 1 ? "Modifica turni selezionati" : "Modifica turno";
   if (!contextMenu.querySelector('[data-action="block"]')) contextMenu.insertAdjacentHTML('afterbegin','<button data-action="block">Aggiungi blocco sala</button>');
   contextMenu.querySelector('[data-action="block"]').disabled = !targetCell;
-  contextMenu.querySelector('[data-action="variation"]').disabled = !variationsReady || !exactlyOne || hasConfirmed || selected.some(isVariedShift);
+  contextMenu.querySelector('[data-action="variation"]').disabled = !variationsReady || !exactlyOne || hasConfirmed || selected.some(isInactiveShift);
+  const executionButton=contextMenu.querySelector('[data-action="not-executed"]');
+  executionButton.textContent=exactlyOne && isNotExecutedShift(selected[0]) ? 'Ripristina turno' : 'NON ESEGUITO';
+  executionButton.disabled=!db || !variationsReady || !exactlyOne || hasConfirmed || selected.some(isVariedShift) || pendingShiftWrites>0;
   const manageable = exactlyOne && manageableVariation(selected[0].id);
   for (const action of ['edit-variation','cancel-variation']) {
     const button=contextMenu.querySelector(`[data-action="${action}"]`);
@@ -1137,6 +1142,9 @@ function escapeHtml(value) {
 }
 
 function isVariedShift(shift) { return Boolean(shift?.isVaried); }
+function isNotExecutedShift(shift) { return Boolean(shift?.isNotExecuted); }
+function isInactiveShift(shift) { return isVariedShift(shift) || isNotExecutedShift(shift); }
+function shiftDisplayNote(shift) { return [isNotExecutedShift(shift) ? 'NON ESEGUITO' : '', shift.notes || ''].filter(Boolean).join('\n'); }
 function renderCard(shift) {
   if (shift.isRoomBlock) return renderRoomBlock(shift);
   const color = FILM_COLORS[paletteKey(shift.color)] || FILM_COLORS.blue;
@@ -1147,12 +1155,12 @@ function renderCard(shift) {
   const assignment = shift.isClient ? "CLIENTE" : (IS_IPHONE ? String(editor?.lastName || "").trim().toUpperCase() : editorDisplay(editor));
   const displayTime = value => IS_IPHONE ? String(value).replace(/:00$/, "") : value;
   const cardClasses = [
-    "shift-card", shift.status, isVariedShift(shift) ? "varied-shift" : "",
+    "shift-card", shift.status, isInactiveShift(shift) ? "varied-shift" : "",
     shift.confirmed ? "confirmed" : "",
     shift.isDoubleStation ? "double-station" : "",
     selectedShiftIds.has(shift.id) ? "selected" : "",
     cutShiftIds.has(shift.id) ? "cut-pending" : "",
-    shift.notes ? "has-note" : "",
+    shiftDisplayNote(shift) ? "has-note" : "",
     isHighlightedWork ? "highlighted-work" : ""
   ].filter(Boolean).join(" ");
 
@@ -1163,16 +1171,16 @@ function renderCard(shift) {
       draggable="${shift.confirmed ? "false" : "true"}"
       style="--accent-rgb:${color.rgb}">
       <div class="shift-main">
-        ${isVariedShift(shift) ? '<div class="variation-content">' : ""}
-      ${isVariedShift(shift) ? '<svg class="variation-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 4L96 96M96 4L4 96"/></svg>' : ""}
+        ${isInactiveShift(shift) ? '<div class="variation-content">' : ""}
+      ${isInactiveShift(shift) ? '<svg class="variation-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 4L96 96M96 4L4 96"/></svg>' : ""}
         <div class="shift-production">${escapeHtml(shift.production)}</div>
         ${IS_IPAD ? "" : '<button class="iphone-shift-menu" type="button" aria-label="Azioni turno" title="Azioni turno">•••</button>'}
         <div class="shift-time">${escapeHtml(displayTime(shift.start))}${IS_IPHONE ? "–" : " – "}${escapeHtml(displayTime(shift.end))}</div>
         <div class="shift-film">${escapeHtml(shift.film)}</div>
         <div class="shift-type${isHighlightedWork ? " shift-type-red" : ""}">${escapeHtml(shift.workType)}${shift.isVariable ? '<span class="variable-label"> - VARIABILE</span>' : ""}${shift.isDoubleStation ? '<span class="double-station-label">DOPPIA POSTAZIONE</span>' : ""}</div>
         ${IS_IPHONE && (isHighlightedWork || shift.isVariable || shift.isDoubleStation) ? `<div class="iphone-work-flags">${isHighlightedWork ? `<span>${escapeHtml(workType)}</span>` : ""}${shift.isVariable ? '<span>VARIABILE</span>' : ""}${shift.isDoubleStation ? '<span>DOPPIA POSTAZIONE</span>' : ""}</div>` : ""}
-        ${isVariedShift(shift) ? '</div>' : ""}
-        ${shift.notes ? `<div class="shift-note">${escapeHtml(shift.notes)}</div>` : ""}
+        ${isInactiveShift(shift) ? '</div>' : ""}
+        ${shiftDisplayNote(shift) ? `<div class="shift-note">${escapeHtml(shiftDisplayNote(shift))}</div>` : ""}
       </div>
       <div class="shift-editor">
         <span class="editor-name${shift.confirmed ? " confirmed-name" : ""}">${escapeHtml(assignment)}</span>
@@ -1191,7 +1199,7 @@ let planningEventsBound = false;
 function buildRenderConflictIds(source = shifts) {
   const byEditorDate = new Map();
   for (const shift of source) {
-    if (!shift.editorId || isVariedShift(shift)) continue;
+    if (!shift.editorId || isInactiveShift(shift)) continue;
     const key = `${shift.editorId}|${shift.date}`;
     const bucket = byEditorDate.get(key);
     if (bucket) bucket.push(shift);
@@ -1248,7 +1256,7 @@ function buildRoomTimeSlots(roomId, dateMeta, shiftIndex) {
     const height = Math.max(88, ...dailyBuckets
       .map(bucket => bucket[slotIndex])
       .filter(Boolean)
-      .map(shift => shift.notes ? 102 : 88));
+      .map(shift => shiftDisplayNote(shift) ? 102 : 88));
     return { start, height };
   });
 }
@@ -1571,7 +1579,7 @@ function bindPlanningEvents() {
     if (groupHasConflict(candidates)) {
       showToast('Orari non compatibili'); clearActiveDrag(); return removeDragGhost();
     }
-    if (!approveBlockOverlaps(candidates.filter(s=>!isVariedShift(s)))) { clearActiveDrag(); return removeDragGhost(); }
+    if (!approveBlockOverlaps(candidates.filter(s=>!isInactiveShift(s)))) { clearActiveDrag(); return removeDragGhost(); }
     if (candidates.some(s=>hasVariationLink(s.id))) {
       const originals=structuredClone(activeDragGroup);
       clearActiveDrag();removeDragGhost();
@@ -1618,6 +1626,7 @@ contextMenu.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]'); if (!button||button.disabled) return;
   const action=button.dataset.action, targetCell=contextTargetCell; hideContextMenu();
   if (action==='edit') { const s=selectedShiftList(); if (s.length===1) openEditShift(s[0].id); else openBulkEdit(); }
+  else if (action==='not-executed') { const list=selectedShiftList(); if(list.length===1) toggleNotExecuted(list[0].id); }
   else if (action==='block' && targetCell) openBlockDialog(null,targetCell.dataset.room,targetCell.dataset.date);
   else if (action==='edit-variation') { const list=selectedShiftList(); if(list.length===1) openVariationDialog(list[0].id, 'edit'); }
   else if (action==='cancel-variation') { const list=selectedShiftList(); if(list.length===1) openCancelVariation(list[0].id); }
@@ -1658,7 +1667,7 @@ function sortedActiveEditors() {
 function selectedShiftsEligibleForEditorChange() {
   const selected = selectedShiftList();
   return selected.length > 0
-    && selected.every(shift => !shift.isClient && !shift.confirmed && !isVariedShift(shift));
+    && selected.every(shift => !shift.isClient && !shift.confirmed && !isInactiveShift(shift));
 }
 
 function closeAssignEditorDialog() {
@@ -2296,7 +2305,7 @@ shiftForm.addEventListener("submit", async event => {
   if (editingShiftId) {
     candidates = candidates.filter(candidate => candidate.id === editingShiftId || !shifts.some(existing =>
       existing.id !== editingShiftId
-      && !isVariedShift(existing)
+      && !isInactiveShift(existing)
       && existing.room === candidate.room
       && existing.date === candidate.date
       && existing.start === candidate.start
@@ -2309,7 +2318,7 @@ shiftForm.addEventListener("submit", async event => {
   }
   if (original) {
     const edited = candidates.find(c => c.id === original.id);
-    if (edited) edited.isVaried = Boolean(original.isVaried);
+    if (edited) { edited.isVaried = Boolean(original.isVaried); edited.isNotExecuted = Boolean(original.isNotExecuted); if (isInactiveShift(edited)) edited.editorId = null; }
     if (hasVariationLink(original.id) && (candidates.length !== 1 || !sameSlot(original, edited))) {
       error.textContent = 'Per cambiare data, sala o orario usa Modifica variazione oppure Variazione.'; return;
     }
@@ -2966,7 +2975,7 @@ function formatHours(value) {
 function summaryRows() {
   const { start, end } = summaryMonthBounds();
   const grouped = new Map();
-  shifts.filter(shift => !isVariedShift(shift) && shift.editorId && shift.date >= start && shift.date <= end).forEach(shift => {
+  shifts.filter(shift => !isInactiveShift(shift) && shift.editorId && shift.date >= start && shift.date <= end).forEach(shift => {
     if (!grouped.has(shift.editorId)) grouped.set(shift.editorId, []);
     grouped.get(shift.editorId).push(shift);
   });
@@ -3203,7 +3212,7 @@ function printCardHtml(shift) {
   const color=FILM_COLORS[paletteKey(shift.color)]||FILM_COLORS.blue;
   const editor=getEditor(shift.editorId);
   const assignment=shift.isClient?'CLIENTE':editorDisplay(editor);
-  return `<article class="p-shift ${escapeHtml(shift.status||'definitivo')} ${shift.confirmed?'confirmed':''}" style="--accent:${color.rgb}"><div class="p-main"><b>${escapeHtml(shift.production||'')}</b><time>${escapeHtml(shift.start)} – ${escapeHtml(shift.end)}</time><strong>${escapeHtml(shift.film||'')}</strong><em>${escapeHtml(shift.workType||'')}${shift.isVariable?' - VARIABILE':''}</em>${shift.notes?`<small>${escapeHtml(shift.notes)}</small>`:''}</div><footer>${escapeHtml(assignment)}</footer></article>`;
+  return `<article class="p-shift ${escapeHtml(shift.status||'definitivo')} ${shift.confirmed?'confirmed':''}" style="--accent:${color.rgb}"><div class="p-main"><b>${escapeHtml(shift.production||'')}</b><time>${escapeHtml(shift.start)} – ${escapeHtml(shift.end)}</time><strong>${escapeHtml(shift.film||'')}</strong><em>${escapeHtml(shift.workType||'')}${shift.isVariable?' - VARIABILE':''}</em>${shiftDisplayNote(shift)?`<small>${escapeHtml(shiftDisplayNote(shift))}</small>`:''}</div><footer>${escapeHtml(assignment)}</footer></article>`;
 }
 
 function openPrintPreview() {
@@ -3231,12 +3240,12 @@ function openPrintPreview() {
       });
     });
     const weekLabel=`${shortPrintDate(week.start)} – ${shortPrintDate(week.end)}`;
-    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.7</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
+    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.8</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
   }).join('');
   const popup=window.open('','_blank');
   if(!popup)return showToast('Consenti l’apertura della finestra di anteprima');
   popup.document.open();
-  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.7 · ${escapeHtml(periodLabel)}</title><style>
+  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.8 · ${escapeHtml(periodLabel)}</title><style>
   :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17181b;background:#e9eaed}*{box-sizing:border-box}body{margin:0}.preview-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:#111318;color:#fff;box-shadow:0 5px 20px #0003}.preview-bar div{display:flex;gap:10px}.preview-bar button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}.preview-bar .print{background:#e54b57;color:#fff}.paper{margin:24px auto;background:#fff;width:min(1500px,calc(100vw - 48px));padding:22px;box-shadow:0 12px 45px #0002;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #17181b;padding-bottom:12px;margin-bottom:14px}.head h1{margin:0;font-size:24px}.head p{margin:4px 0 0;color:#5d626c}.head small{display:block;margin-top:3px;color:#777}.head strong{font-size:13px}.grid{display:grid;grid-template-columns:95px repeat(7,${autoFit?'minmax(0,1fr)':'150px'});width:100%;border:1px solid #cfd2d8;border-right:0;border-bottom:0}.grid>div{border-right:1px solid #cfd2d8;border-bottom:1px solid #cfd2d8}.p-corner,.p-day{height:50px;background:#f1f2f4;display:flex;align-items:center;justify-content:center}.p-corner{font-size:11px;font-weight:800}.p-day{flex-direction:column}.p-day span{font-size:9px;font-weight:800}.p-day b{font-size:18px}.p-day small{font-size:7px}.p-day.weekend,.p-cell.weekend{background:#f7f1f2}.p-day.outside{opacity:.55}.p-room{padding:8px;font-size:11px;font-weight:800;background:#f6f7f8;display:flex;align-items:flex-start}.p-cell{min-height:94px;padding:4px;background:#fff}.p-shift{--accent:61,125,235;border:1px solid rgba(var(--accent),.55);border-radius:7px;background:rgba(var(--accent),.18);overflow:hidden;margin-bottom:4px;font-size:7px;break-inside:avoid}.p-shift.provvisorio{background:#fff;border-style:dashed}.p-main{padding:5px}.p-main b,.p-main strong,.p-main em,.p-main time,.p-main small{display:block;white-space:normal;overflow-wrap:anywhere}.p-main b{font-size:8px}.p-main time{font-weight:700;margin:2px 0}.p-main strong{font-size:8px}.p-main em{font-style:normal;font-weight:700;margin-top:2px}.p-main small{margin-top:3px;border-top:1px solid #0002;padding-top:2px}.p-shift footer{background:rgba(var(--accent),.32);padding:4px 5px;font-weight:800}.p-shift.confirmed footer:after{content:'  ●';font-size:6px}.page-footer{margin-top:12px;display:flex;justify-content:space-between;font-size:9px;color:#777}@page{size:A4 landscape;margin:8mm}@media print{body{background:#fff}.preview-bar{display:none}.paper{margin:0;padding:0;box-shadow:none;width:100%;height:auto;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.grid{width:100%;grid-template-columns:72px repeat(7,minmax(0,1fr))}.p-cell{min-height:60px;padding:2px}.p-room{font-size:8px;padding:4px}.p-day{height:38px}.p-day b{font-size:13px}.p-shift{font-size:5px;border-radius:3px;margin-bottom:2px}.p-main{padding:2px}.p-main b,.p-main strong{font-size:5.5px}.p-shift footer{padding:2px}.head{margin-bottom:6px;padding-bottom:6px}.head h1{font-size:16px}.head p,.head strong,.head small{font-size:8px}.page-footer{font-size:7px}}
   </style></head><body><div class="preview-bar"><button onclick="window.close()">‹ Torna alle impostazioni</button><div><button class="print" onclick="window.print()">Stampa / Salva PDF</button></div></div>${pages}</body></html>`);
   popup.document.close();
@@ -3261,7 +3270,7 @@ function updateIPhoneChrome(viewName) {
   document.querySelectorAll(".iphone-nav-item[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === viewName));
   updateIPhoneNavIndicator(viewName);
   const title = document.getElementById("iphoneSectionTitle");
-  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.7";
+  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.8";
   const action = document.getElementById("iphoneContextAction");
   if (!action) return;
   action.classList.add("hidden");
@@ -3454,7 +3463,7 @@ document.querySelectorAll("[data-settings-section]").forEach(button => button.ad
   const sections = {
     backup: { title:"Backup", subtitle:"Stato e autorizzazione", html:backupSettingsHtml() },
     print: { title:"Stampa", subtitle:"Centro Stampa", html:printSettingsHtml() },
-    info: { title:"Informazioni", subtitle:"Planning DVS 51.7", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.7</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.7</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
+    info: { title:"Informazioni", subtitle:"Planning DVS 51.8", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.8</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include turni NON ESEGUITI fatturabili con ripristino, variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.8</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
   };
   const selected = sections[section];
   if (!selected) return;
@@ -3496,7 +3505,7 @@ function dashboardRoomOrder(roomId) {
 }
 
 function dashboardShiftInProgress(shift, now = new Date()) {
-  if (isVariedShift(shift) || !/^\d{4}-\d{2}-\d{2}$/.test(shift.date || '')) return false;
+  if (isInactiveShift(shift) || !/^\d{4}-\d{2}-\d{2}$/.test(shift.date || '')) return false;
   const parse = value => {
     const match = /^(\d{1,2}):(\d{2})(?::\d{2})?$/.exec(String(value || ''));
     if (!match || +match[1] > 24 || +match[2] > 59 || (+match[1] === 24 && +match[2] !== 0)) return null;
@@ -3533,7 +3542,7 @@ function renderDashboard() {
   dashboardRenderedMinute = String(Math.floor(now.getTime() / 60000));
   const today = isoDate(now.getFullYear(), now.getMonth(), now.getDate());
   const todays = shifts
-    .filter(shift => !isVariedShift(shift) && (shift.date === today || dashboardShiftInProgress(shift, now)))
+    .filter(shift => !isInactiveShift(shift) && (shift.date === today || dashboardShiftInProgress(shift, now)))
     .sort((a, b) => {
       const roomDifference = dashboardRoomOrder(a.room) - dashboardRoomOrder(b.room);
       return roomDifference || String(a.start || "").localeCompare(String(b.start || ""));
@@ -3693,6 +3702,7 @@ function shiftDatabaseRow(shift) {
     request_id: shift.isVariable ? (String(shift.requestId || "").trim() || null) : null,
     notes: shift.notes || null,
     is_varied: Boolean(shift.isVaried),
+    is_not_executed: Boolean(shift.isNotExecuted),
     status: shift.status,
     confirmed: Boolean(shift.confirmed),
     confirmed_at: shift.confirmed ? (shift.confirmedAt || new Date().toISOString()) : null,
@@ -3764,6 +3774,7 @@ async function fetchAllSupabaseRows(table, configureQuery, pageSize = 1000) {
 function shiftFromDatabase(row) { return {
     id: String(row.id),
     isVaried: Boolean(row.is_varied),
+    isNotExecuted: Boolean(row.is_not_executed),
     room: row.room_code,
     date: row.shift_date,
     production: row.production || "",
@@ -3808,9 +3819,9 @@ async function loadSupabaseData() {
     return;
   }
 
-  if (variationsResult.error || (shiftsResult.data || []).some(row => !Object.hasOwn(row,'is_varied'))) {
+  if (variationsResult.error || (shiftsResult.data || []).some(row => !Object.hasOwn(row,'is_varied') || !Object.hasOwn(row,'is_not_executed'))) {
     variationsReady=false;
-    showToast('Versione 51.7: esegui prima lo script SQL delle variazioni e ricarica.'); return;
+    showToast('Versione 51.8: esegui lo script 005_non_eseguito.sql e ricarica.'); return;
   }
   if (readSequence !== dataReadSequence) return;
   if (pendingShiftWrites || readRevision !== localMutationRevision || planningInteractionBusy()) {
@@ -3933,7 +3944,7 @@ function backupSettingsHtml() {
       <div class="backup-detail"><span>Cartella backup</span><strong id="backupDetailFolder">—</strong></div>
     </div>
     <div class="backup-actions">
-      <a class="primary-btn backup-download-btn" href="./downloads/DVS_Backup_Agent.pkg?v=2.4.0" download>Scarica Backup Agent</a>
+      <a class="primary-btn backup-download-btn" href="./downloads/DVS_Backup_Agent.pkg?v=2.4.1" download>Scarica Backup Agent</a>
       <button id="revokeBackupAuthorization" class="danger-outline-btn" type="button">Revoca autorizzazione</button>
     </div>
     <p class="backup-utility-note">Per eseguire “Backup ora”, aprire la cartella o consultare i log usa <strong>DVS Backup Agent Utility</strong> nella cartella Applicazioni del Mac autorizzato.</p>`;
@@ -4056,7 +4067,7 @@ loadBackupStatus();
 backupStatusTimer = setInterval(loadBackupStatus, 60000);
 enableRealtime();
 
-// 51.7 — structured variations. Notes never determine status or relationships.
+// 51.8 — structured variations. Notes never determine status or relationships.
 let variationSourceSnapshot=null;
 let variationTargetSnapshot=null;
 let variationLinkSnapshot=null;
@@ -4083,7 +4094,7 @@ function manageableVariation(id) {
   if (!link) return null;
   const source=shifts.find(s=>s.id===String(link.source_id));
   const target=shifts.find(s=>s.id===String(link.target_id));
-  if (!source || !target || !isVariedShift(source) || isVariedShift(target) || source.confirmed || target.confirmed) return null;
+  if (!source || !target || !isVariedShift(source) || isInactiveShift(target) || source.confirmed || target.confirmed) return null;
   if (variations.some(v=>String(v.source_id)===target.id)) return null;
   return {link,source,target};
 }
@@ -4101,7 +4112,7 @@ function prepareVariation(id,mode) {
   variationTargetSnapshot=null; variationLinkSnapshot=null;
   if (mode==='create') {
     const source=shifts.find(s=>s.id===id);
-    if (!source || source.confirmed || isVariedShift(source)) return false;
+    if (!source || source.confirmed || isInactiveShift(source)) return false;
     variationSourceSnapshot=structuredClone(source);
   } else {
     const found=manageableVariation(id);
@@ -4234,6 +4245,8 @@ function blockOverlaps(b,s) {
   return b.room===s.room && b.date===s.date && (b.all_day || (timeToMinutes(b.start)<timeToMinutes(s.end) && timeToMinutes(s.start)<timeToMinutes(b.end)));
 }
 function approveBlockOverlaps(candidates) {
+  candidates=candidates.filter(s=>!isInactiveShift(s));
+  if (!candidates.length) return true;
   if(db && !roomBlocksReady) return confirm('I blocchi sala non sono disponibili: impossibile verificare le sovrapposizioni. Proseguire comunque?');
   const hits=roomBlocks.filter(b=>candidates.some(s=>blockOverlaps(b,s)));
   return !hits.length || confirm('In questa fascia sono presenti blocchi sala:\n'+hits.map(b=>`${b.date} · ${ROOMS.find(r=>r.id===b.room)?.label||b.room} · ${b.note}`).join('\n')+'\nProseguire comunque?');
@@ -4281,7 +4294,7 @@ function openBlockDialog(id=null,room='sala-1',date=isoFromDate(new Date())) {
     if(!all&&(!start||!end||timeToMinutes(start)>=timeToMinutes(end))){error.textContent='Inserisci orari validi, ad esempio 10:00 e 18:00.';return;}
     const next={id:id||crypto.randomUUID(),room:f.elements.room.value,date:f.elements.date.value,all_day:all,start,end,note:f.elements.note.value.trim()};
     if(!next.note){error.textContent='Inserisci una nota.';return;}
-    const hits=shifts.filter(s=>!isVariedShift(s)&&blockOverlaps(next,s));
+    const hits=shifts.filter(s=>!isInactiveShift(s)&&blockOverlaps(next,s));
     if(hits.length&&!confirm(`Sono presenti ${hits.length} turni nella fascia del blocco. Proseguire comunque?`))return;
     persist(next);
   };
@@ -4302,7 +4315,7 @@ function bulkCandidates(list,patch) {
     const next={...original};
     for(const key of ['production','film','color','workType','status','isVariable','isClient','isDoubleStation'])if(Object.hasOwn(patch,key))next[key]=patch[key];
     if(patch.notes)next.notes=preserveVariationNote(original.notes,patch.notes.value,patch.notes.mode);
-    if(patch.isClient===true)next.editorId=null;
+    if(patch.isClient===true || isInactiveShift(next))next.editorId=null;
     if(patch.isVariable===false)next.requestId='';
     else if(next.isVariable && Object.hasOwn(patch,'requestId'))next.requestId=patch.requestId;
     return next;
@@ -4357,7 +4370,7 @@ function openBulkEdit() {
 }
 if(!db){roomBlocks=loadLocal('dvs-room-blocks-v41',[]);roomBlocksReady=true;}
 
-// 51.7: room-only drag preserves all variation identifiers and dates.
+// 51.8: room-only drag preserves all variation identifiers and dates.
 async function moveLinkedRooms(candidates, originals) {
   if (!db || !variationsReady || pendingShiftWrites || unsavedShiftOverrides.size) {
     showToast('Attendi il completamento dei salvataggi e riprova.'); return;
@@ -4387,4 +4400,33 @@ async function moveLinkedRooms(candidates, originals) {
   } catch(error) {
     showToast(`Spostamento non confermato: ${error.message || 'connessione interrotta'}. Ricarica e verifica.`);
   } finally { pendingShiftWrites--;scheduleRealtimeDataRefresh(); }
+}
+
+// 51.8: atomic billable non-execution, independent from variation links/notes.
+async function toggleNotExecuted(id) {
+  const source=shifts.find(s=>s.id===id);
+  if (!db || !variationsReady || !source || source.confirmed || isVariedShift(source)) return;
+  if (pendingShiftWrites || unsavedShiftOverrides.size) return showToast('Attendi la sincronizzazione dei turni.');
+  const snapshot=structuredClone(source), next=!isNotExecutedShift(source);
+  if (!next) {
+    const candidate={...source,isNotExecuted:false,editorId:null};
+    if (roomConflict(candidate,id)) return showToast('Impossibile ripristinare: la sala è occupata in questa fascia oraria.');
+    if (!approveBlockOverlaps([candidate])) return;
+  }
+  if (!confirm(next ? 'Segnare il turno NON ESEGUITO? Resterà fatturabile, libererà la sala e verrà rimosso il montatore.' : 'Ripristinare il turno? Tornerà a occupare la sala, senza montatore assegnato.')) return;
+  pendingShiftWrites++;localMutationRevision++;
+  try {
+    const {data,error}=await db.rpc('set_shift_not_executed',{expected_shift:shiftDatabaseRow(snapshot),not_executed:next});
+    if(error)throw error;
+    if(!data?.shift)throw new Error('Risposta incompleta');
+    const changed=shiftFromDatabase(data.shift);
+    shifts=shifts.map(s=>s.id===changed.id ? changed : s);
+    for(const link of data.variations || []) { variations=variations.filter(v=>v.id!==link.id);variations.push(link); }
+    shiftUndoStack=[];shiftRedoStack=[];saveLocal();clearCutState();
+    renderPlanning();renderDashboard();renderSummaries();
+    if(document.getElementById('schemaView')?.classList.contains('active'))renderShiftSchema();
+    if(document.getElementById('variablesView')?.classList.contains('active'))renderVariables();
+    showToast(next ? 'Turno NON ESEGUITO: sala libera, turno mantenuto nei conteggi fatturabili.' : 'Turno ripristinato. Puoi assegnare il montatore.');
+  } catch(error) { showToast(`Operazione non confermata: ${error.message}. Ricarica e verifica prima di riprovare.`); }
+  finally {pendingShiftWrites--;scheduleRealtimeDataRefresh();}
 }

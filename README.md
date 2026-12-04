@@ -1,17 +1,26 @@
-# Planning DVS 51.7 — Backup Agent 2.4.0
+# Planning DVS 51.8 — Backup Agent 2.4.1
 
-## Correzione iPhone
-Le card riempiono l’altezza della riga della sala. Note e più turni determinano l’altezza necessaria; una card singola si estende per tutta la giornata, più card condividono lo spazio disponibile. Nessuno spazio riservato ai turni assenti. Modifica limitata a iPhone, verticale e orizzontale; Mac e iPad invariati.
+## Aggiornamento dalla 51.7
+1. Chiudere le altre sessioni dell’app ed eseguire in Supabase SQL Editor SOLO `database/005_non_eseguito.sql`. Richiede 001–004 già applicati; non rieseguire quelli precedenti.
+2. Pubblicare il contenuto della cartella con `index.html` alla radice. Attendere GitHub Pages, ricaricare e verificare Planning DVS 51.8.
+3. Dalla sezione Backup scaricare e installare il nuovo Agent 2.4.1 sopra quello esistente sul Mac autorizzato, senza backup in corso. Eseguire un backup manuale di controllo.
 
-## Aggiornamento dalla 51.5 o 51.6
-Pubblicare il contenuto di questa cartella con index.html alla radice, sostituendo i file precedenti. Attendere la pubblicazione GitHub Pages e verificare la versione 51.7 nell’app.
+La SQL aggiunge lo stato `is_not_executed` e aggiorna i controlli di disponibilità. I turni esistenti rimangono invariati. Pubblicare i file su GitHub non esegue la SQL. Le vecchie app non conoscono il nuovo stato: aggiornarle prima di utilizzare NON ESEGUITO.
 
-Il Backup Agent 2.4.0 è incluso e invariato: se già installato e funzionante, NON reinstallarlo. Per aggiornare un Agent precedente, scaricarlo dalla sezione Backup dell’app e installarlo sopra quello esistente sul Mac autorizzato, quando nessun backup è in corso; poi eseguire un backup manuale. Configurazione e copie precedenti vengono mantenute.
+## NON ESEGUITO / Ripristina turno
+Nel menu del singolo turno scegliere NON ESEGUITO. Il turno conserva produzione, programma, orario, stato e dati fatturabili; compare la X e la dicitura rossa NON ESEGUITO, senza cancellare le note. Il montatore viene rimosso; la sala resta libera e il turno non concorre alla presenza operativa. Resta incluso in Schema turni RAI e nei conteggi dei Variabili.
 
-## Correzione disponibilità dei turni con X
-Il file database/004_escludi_x_sovrapposizioni.sql contiene la correzione della funzione prevent_room_overlap: le X non occupano disponibilità, sia quando vengono spostate sia quando sono già nella sala di destinazione. I turni attivi conservano il controllo sulle sovrapposizioni. Nessun turno o collegamento viene riscritto dallo script.
+La dicitura è generata dallo stato nel database: scriverla o cancellarla nelle note non cambia lo stato. Non viene creato un altro turno. Se è la destinazione di una variazione, il collegamento rimane; le regole ufficiale/non ufficiale dello Schema turni restano valide.
 
-Sul database in uso questa correzione è GIÀ STATA ESEGUITA e confermata: NON occorre ripeterla. Per altri database con gli script 001–003 già applicati, eseguire 004 una volta nel SQL Editor di Supabase. Caricare lo ZIP su GitHub non esegue gli script SQL. Gli script 001–003 restano conservati per la cronologia e gli aggiornamenti da versioni precedenti; non rieseguirli sul database già aggiornato.
+Sul turno marcato il comando diventa Ripristina turno. Il ripristino viene respinto se la sala è occupata; quando riesce, il turno torna attivo senza montatore, da assegnare se necessario. Per modificare o annullare una variazione la cui destinazione è NON ESEGUITA, ripristinare prima la destinazione. Le origini già con X da variazione usano i comandi Variazione esistenti. I turni confermati devono essere sbloccati prima.
+
+Lo spostamento tra sale mantiene lo stato e gli eventuali collegamenti. Una copia crea un turno attivo normale; il taglia/sposta conserva lo stato. Il cambio di stato usa una transazione e non il comando Annulla generico.
+
+## Backup aggiornato
+L’Agent 2.4.1 distingue `X NON ESEGUITO` da `X SPOSTATO` nell’Excel, con riempimento rosso e montatore vuoto. Il JSON conserva il nuovo campo. Restano le sette copie complete, l’anno corrente e quello successivo, ciascuno con dodici fogli mensili. Configurazione e copie precedenti restano conservate. Questa versione dell’Agent è effettivamente aggiornata rispetto alla 2.4.0.
+
+## Visualizzazione
+Conservate le card iPhone a tutta altezza della 51.7. Nessuna modifica di stile alle altre schermate, a Mac o a iPad.
 
 ## Nuovo Excel
 Il file viene costruito dal programma: il vecchio template vuoto non viene più letto.
@@ -34,12 +43,7 @@ Ogni copia contiene Planning_ANNO.xlsx, Planning_ANNO_SUCCESSIVO.xlsx e il JSON 
 
 Il JSON conserva i dati applicativi e i collegamenti delle variazioni. Orario automatico, autorizzazione del Mac, semaforo 24 ore e notifiche di stato restano quelli esistenti.
 
-## Verifica
-<<<<<<< HEAD
-Backup Agent 2.4.0 e nuovo Excel già provati e confermati sul Mac dall’utente con la 51.5. Correzione SQL 004 applicata e confermata sul database in uso il 26 novembre 2026. Pacchetto Agent identico a quello della 51.5.
+## Verifiche svolte
+Sintassi JavaScript e Python; test delle esclusioni operative, mantenimento nello Schema turni, catene non ufficiali, rendering X/nota e serializzazione dello stato. Migrazioni 001–005 eseguite su PostgreSQL locale tramite PGlite con schema di prova: sovrapposizioni attive, rilascio sala, ripristino respinto senza modifiche parziali, snapshot obsoleto, collegamenti mantenuti, spostamento tra sale, annullamento variazione e ripetibilità della 005. Nessuna scrittura sul database reale.
 
-Verifica 51.7: sintassi JavaScript e integrità del pacchetto controllate; SQL e installer Agent identici alla 51.6. Resa visiva iPhone da confermare sul dispositivo (browser di test locale non disponibile).
-=======
-Controlli locali sull’export e sulla conservazione. Installazione e avvio del servizio macOS da verificare sul Mac autorizzato con il primo backup manuale. Nessuna scrittura sul database reale effettuata durante lo sviluppo.
-Versione corrente: Planning DVS 51.5
->>>>>>> 6c7910fd24f3226861c538b3a72fe91a837c5bcb
+Excel generati e verificati per 2026 e 2027: dodici fogli, NON ESEGUITO distinto da SPOSTATO, note conservate, montatore vuoto e riempimento rosso. Installer verificato per struttura e checksum, runtime/Payload invariato; installazione macOS e resa grafica sui dispositivi da verificare nel test dell’utente. Il browser locale non è disponibile per una verifica visiva.
