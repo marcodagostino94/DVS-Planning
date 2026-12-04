@@ -1,4 +1,11 @@
-# Planning DVS 51.8 — Backup Agent 2.4.1
+# Planning DVS 51.9 — Backup Agent 2.4.1
+
+## Novità 51.9 — Riepiloghi
+La riga del dipendente selezionato ha uno sfondo rosato e un bordo rosso persistente. I turni provvisori nel dettaglio hanno uno sfondo rosato e la dicitura rossa PROVVISORIO · Da verificare. Lo stato provvisorio resta distinto dalla conferma del turno: un provvisorio confermato rimane evidenziato finché non viene reso definitivo.
+Conteggi, ore, conferme e selezione del mese invariati. Su iPhone resta la navigazione esistente dall’elenco al dettaglio con ritorno all’elenco.
+
+## Aggiornamento dalla 51.8
+Eseguire `database/006_non_eseguito_multiplo.sql` (richiede 005 già applicata), poi pubblicare i file della 51.9 aggiornata e attendere GitHub Pages. Backup Agent 2.4.1 identico: se già installato non reinstallarlo. Se provieni dalla 51.7, eseguire prima 005 e poi 006.
 
 ## Aggiornamento dalla 51.7
 1. Chiudere le altre sessioni dell’app ed eseguire in Supabase SQL Editor SOLO `database/005_non_eseguito.sql`. Richiede 001–004 già applicati; non rieseguire quelli precedenti.
@@ -8,7 +15,7 @@
 La SQL aggiunge lo stato `is_not_executed` e aggiorna i controlli di disponibilità. I turni esistenti rimangono invariati. Pubblicare i file su GitHub non esegue la SQL. Le vecchie app non conoscono il nuovo stato: aggiornarle prima di utilizzare NON ESEGUITO.
 
 ## NON ESEGUITO / Ripristina turno
-Nel menu del singolo turno scegliere NON ESEGUITO. Il turno conserva produzione, programma, orario, stato e dati fatturabili; compare la X e la dicitura rossa NON ESEGUITO, senza cancellare le note. Il montatore viene rimosso; la sala resta libera e il turno non concorre alla presenza operativa. Resta incluso in Schema turni RAI e nei conteggi dei Variabili.
+Nel menu scegliere «Non eseguito», sotto «Rendi provvisorio», anche selezionando più turni. Se sono tutti non eseguiti, compare «Ripristina turno» o «Ripristina turni». Una selezione mista viene resa interamente non eseguita; i turni già tali restano non eseguiti. La modifica multipla è atomica: se un turno fallisce, nessuno viene modificato. Il turno conserva produzione, programma, orario, stato e dati fatturabili; compare la X e la dicitura rossa NON ESEGUITO, senza cancellare le note. Il montatore viene rimosso; la sala resta libera e il turno non concorre alla presenza operativa. Resta incluso in Schema turni RAI e nei conteggi dei Variabili.
 
 La dicitura è generata dallo stato nel database: scriverla o cancellarla nelle note non cambia lo stato. Non viene creato un altro turno. Se è la destinazione di una variazione, il collegamento rimane; le regole ufficiale/non ufficiale dello Schema turni restano valide.
 
@@ -47,3 +54,7 @@ Il JSON conserva i dati applicativi e i collegamenti delle variazioni. Orario au
 Sintassi JavaScript e Python; test delle esclusioni operative, mantenimento nello Schema turni, catene non ufficiali, rendering X/nota e serializzazione dello stato. Migrazioni 001–005 eseguite su PostgreSQL locale tramite PGlite con schema di prova: sovrapposizioni attive, rilascio sala, ripristino respinto senza modifiche parziali, snapshot obsoleto, collegamenti mantenuti, spostamento tra sale, annullamento variazione e ripetibilità della 005. Nessuna scrittura sul database reale.
 
 Excel generati e verificati per 2026 e 2027: dodici fogli, NON ESEGUITO distinto da SPOSTATO, note conservate, montatore vuoto e riempimento rosso. Installer verificato per struttura e checksum, runtime/Payload invariato; installazione macOS e resa grafica sui dispositivi da verificare nel test dell’utente. Il browser locale non è disponibile per una verifica visiva.
+
+Verifica 51.9: sintassi JavaScript, rendering dei Riepiloghi e confronto delle funzioni di conteggio; Installer identico alla 51.8. Aggiunta SQL 006 per operazioni multiple atomiche. Resa sui dispositivi da verificare nel test dell’utente.
+
+Verifica azione multipla 51.9 aggiornata: SQL 006 provata su PostgreSQL locale con selezioni miste, ripristino multiplo, conflitti tra i turni ripristinati e turni esterni, rollback completo su errore o dati obsoleti. Nessuna scrittura sul database reale.

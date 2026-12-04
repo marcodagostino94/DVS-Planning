@@ -1,4 +1,4 @@
-// Planning DVS 51.8
+// Planning DVS 51.9
 
 const ROOMS = [
   ...Array.from({ length: 15 }, (_, index) => ({
@@ -702,8 +702,8 @@ function showContextMenu(event, targetCell) {
   contextMenu.querySelector('[data-action="block"]').disabled = !targetCell;
   contextMenu.querySelector('[data-action="variation"]').disabled = !variationsReady || !exactlyOne || hasConfirmed || selected.some(isInactiveShift);
   const executionButton=contextMenu.querySelector('[data-action="not-executed"]');
-  executionButton.textContent=exactlyOne && isNotExecutedShift(selected[0]) ? 'Ripristina turno' : 'NON ESEGUITO';
-  executionButton.disabled=!db || !variationsReady || !exactlyOne || hasConfirmed || selected.some(isVariedShift) || pendingShiftWrites>0;
+  executionButton.textContent=selected.length && selected.every(isNotExecutedShift) ? (exactlyOne ? 'Ripristina turno' : 'Ripristina turni') : 'Non eseguito';
+  executionButton.disabled=!db || !variationsReady || !selected.length || hasConfirmed || selected.some(isVariedShift) || pendingShiftWrites>0;
   const manageable = exactlyOne && manageableVariation(selected[0].id);
   for (const action of ['edit-variation','cancel-variation']) {
     const button=contextMenu.querySelector(`[data-action="${action}"]`);
@@ -1626,7 +1626,7 @@ contextMenu.addEventListener('click',event=>{
   const button=event.target.closest('button[data-action]'); if (!button||button.disabled) return;
   const action=button.dataset.action, targetCell=contextTargetCell; hideContextMenu();
   if (action==='edit') { const s=selectedShiftList(); if (s.length===1) openEditShift(s[0].id); else openBulkEdit(); }
-  else if (action==='not-executed') { const list=selectedShiftList(); if(list.length===1) toggleNotExecuted(list[0].id); }
+  else if (action==='not-executed') toggleNotExecuted(selectedShiftList().map(s=>s.id));
   else if (action==='block' && targetCell) openBlockDialog(null,targetCell.dataset.room,targetCell.dataset.date);
   else if (action==='edit-variation') { const list=selectedShiftList(); if(list.length===1) openVariationDialog(list[0].id, 'edit'); }
   else if (action==='cancel-variation') { const list=selectedShiftList(); if(list.length===1) openCancelVariation(list[0].id); }
@@ -3024,8 +3024,9 @@ function renderSummaryDetail(row) {
     </div>
     <div class="summary-shift-list">${row.shifts.map(shift => {
       const room = ROOMS.find(item => item.id === shift.room)?.label || shift.room || "—";
-      return `<article class="summary-shift-item">
+      return `<article class="summary-shift-item${shift.status === "provvisorio" ? " is-provisional" : ""}">
         <div class="summary-shift-top"><div><div class="summary-shift-date">${escapeHtml(formatSummaryDate(shift.date))}</div><div class="summary-shift-room">${escapeHtml(room)}</div></div><div class="summary-shift-time">${escapeHtml(shift.start)}–${escapeHtml(shift.end)}</div></div>
+        ${shift.status === "provvisorio" ? '<span class="summary-provisional-label">PROVVISORIO · Da verificare</span>' : ""}
         <div class="summary-shift-production">${escapeHtml(shift.production || "—")}</div>
         <div class="summary-shift-meta">${escapeHtml(shift.film || "—")} · ${escapeHtml(shift.workType || "—")}</div>
         <div class="${shift.confirmed ? "summary-confirmed-mark" : "summary-confirmed-mark summary-unconfirmed-mark"}">${shift.confirmed ? "✓ Confermato" : "○ Da confermare"}</div>
@@ -3049,7 +3050,7 @@ function renderSummaries() {
   const query = (document.getElementById("summarySearch")?.value || "").trim().toLocaleLowerCase("it");
   const rows = summaryRows().filter(row => fullEmployeeName(row.editor).toLocaleLowerCase("it").includes(query));
   const list = document.getElementById("summaryEmployeesList");
-  list.innerHTML = rows.length ? rows.map(row => `<button class="summary-employee-row${row.editorId === selectedSummaryEditorId ? " is-active" : ""}" type="button" data-summary-editor-id="${escapeHtml(row.editorId)}"><span class="summary-employee-name">${escapeHtml(fullEmployeeName(row.editor))}</span><span class="summary-number">${row.totalShifts}</span><span class="summary-number">${escapeHtml(formatHours(row.totalHours))}</span></button>`).join("") : `<div class="summary-empty">Nessun dipendente ha turni nel mese selezionato.</div>`;
+  list.innerHTML = rows.length ? rows.map(row => `<button class="summary-employee-row${row.editorId === selectedSummaryEditorId ? " is-active" : ""}" type="button" aria-pressed="${row.editorId === selectedSummaryEditorId}" data-summary-editor-id="${escapeHtml(row.editorId)}"><span class="summary-employee-name">${escapeHtml(fullEmployeeName(row.editor))}</span><span class="summary-number">${row.totalShifts}</span><span class="summary-number">${escapeHtml(formatHours(row.totalHours))}</span></button>`).join("") : `<div class="summary-empty">Nessun dipendente ha turni nel mese selezionato.</div>`;
   list.querySelectorAll("[data-summary-editor-id]").forEach(button => button.addEventListener("click", () => {
     if (IS_IPHONE) iphoneSummaryListScroll = document.getElementById("summariesView").scrollTop;
     selectedSummaryEditorId = button.dataset.summaryEditorId;
@@ -3240,12 +3241,12 @@ function openPrintPreview() {
       });
     });
     const weekLabel=`${shortPrintDate(week.start)} – ${shortPrintDate(week.end)}`;
-    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.8</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
+    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.9</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
   }).join('');
   const popup=window.open('','_blank');
   if(!popup)return showToast('Consenti l’apertura della finestra di anteprima');
   popup.document.open();
-  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.8 · ${escapeHtml(periodLabel)}</title><style>
+  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.9 · ${escapeHtml(periodLabel)}</title><style>
   :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17181b;background:#e9eaed}*{box-sizing:border-box}body{margin:0}.preview-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:#111318;color:#fff;box-shadow:0 5px 20px #0003}.preview-bar div{display:flex;gap:10px}.preview-bar button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}.preview-bar .print{background:#e54b57;color:#fff}.paper{margin:24px auto;background:#fff;width:min(1500px,calc(100vw - 48px));padding:22px;box-shadow:0 12px 45px #0002;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #17181b;padding-bottom:12px;margin-bottom:14px}.head h1{margin:0;font-size:24px}.head p{margin:4px 0 0;color:#5d626c}.head small{display:block;margin-top:3px;color:#777}.head strong{font-size:13px}.grid{display:grid;grid-template-columns:95px repeat(7,${autoFit?'minmax(0,1fr)':'150px'});width:100%;border:1px solid #cfd2d8;border-right:0;border-bottom:0}.grid>div{border-right:1px solid #cfd2d8;border-bottom:1px solid #cfd2d8}.p-corner,.p-day{height:50px;background:#f1f2f4;display:flex;align-items:center;justify-content:center}.p-corner{font-size:11px;font-weight:800}.p-day{flex-direction:column}.p-day span{font-size:9px;font-weight:800}.p-day b{font-size:18px}.p-day small{font-size:7px}.p-day.weekend,.p-cell.weekend{background:#f7f1f2}.p-day.outside{opacity:.55}.p-room{padding:8px;font-size:11px;font-weight:800;background:#f6f7f8;display:flex;align-items:flex-start}.p-cell{min-height:94px;padding:4px;background:#fff}.p-shift{--accent:61,125,235;border:1px solid rgba(var(--accent),.55);border-radius:7px;background:rgba(var(--accent),.18);overflow:hidden;margin-bottom:4px;font-size:7px;break-inside:avoid}.p-shift.provvisorio{background:#fff;border-style:dashed}.p-main{padding:5px}.p-main b,.p-main strong,.p-main em,.p-main time,.p-main small{display:block;white-space:normal;overflow-wrap:anywhere}.p-main b{font-size:8px}.p-main time{font-weight:700;margin:2px 0}.p-main strong{font-size:8px}.p-main em{font-style:normal;font-weight:700;margin-top:2px}.p-main small{margin-top:3px;border-top:1px solid #0002;padding-top:2px}.p-shift footer{background:rgba(var(--accent),.32);padding:4px 5px;font-weight:800}.p-shift.confirmed footer:after{content:'  ●';font-size:6px}.page-footer{margin-top:12px;display:flex;justify-content:space-between;font-size:9px;color:#777}@page{size:A4 landscape;margin:8mm}@media print{body{background:#fff}.preview-bar{display:none}.paper{margin:0;padding:0;box-shadow:none;width:100%;height:auto;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.grid{width:100%;grid-template-columns:72px repeat(7,minmax(0,1fr))}.p-cell{min-height:60px;padding:2px}.p-room{font-size:8px;padding:4px}.p-day{height:38px}.p-day b{font-size:13px}.p-shift{font-size:5px;border-radius:3px;margin-bottom:2px}.p-main{padding:2px}.p-main b,.p-main strong{font-size:5.5px}.p-shift footer{padding:2px}.head{margin-bottom:6px;padding-bottom:6px}.head h1{font-size:16px}.head p,.head strong,.head small{font-size:8px}.page-footer{font-size:7px}}
   </style></head><body><div class="preview-bar"><button onclick="window.close()">‹ Torna alle impostazioni</button><div><button class="print" onclick="window.print()">Stampa / Salva PDF</button></div></div>${pages}</body></html>`);
   popup.document.close();
@@ -3270,7 +3271,7 @@ function updateIPhoneChrome(viewName) {
   document.querySelectorAll(".iphone-nav-item[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === viewName));
   updateIPhoneNavIndicator(viewName);
   const title = document.getElementById("iphoneSectionTitle");
-  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.8";
+  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.9";
   const action = document.getElementById("iphoneContextAction");
   if (!action) return;
   action.classList.add("hidden");
@@ -3463,7 +3464,7 @@ document.querySelectorAll("[data-settings-section]").forEach(button => button.ad
   const sections = {
     backup: { title:"Backup", subtitle:"Stato e autorizzazione", html:backupSettingsHtml() },
     print: { title:"Stampa", subtitle:"Centro Stampa", html:printSettingsHtml() },
-    info: { title:"Informazioni", subtitle:"Planning DVS 51.8", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.8</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include turni NON ESEGUITI fatturabili con ripristino, variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.8</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
+    info: { title:"Informazioni", subtitle:"Planning DVS 51.9", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.9</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include turni NON ESEGUITI fatturabili con ripristino, variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.9</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
   };
   const selected = sections[section];
   if (!selected) return;
@@ -3821,7 +3822,7 @@ async function loadSupabaseData() {
 
   if (variationsResult.error || (shiftsResult.data || []).some(row => !Object.hasOwn(row,'is_varied') || !Object.hasOwn(row,'is_not_executed'))) {
     variationsReady=false;
-    showToast('Versione 51.8: esegui lo script 005_non_eseguito.sql e ricarica.'); return;
+    showToast('Versione 51.9: esegui lo script 005_non_eseguito.sql e ricarica.'); return;
   }
   if (readSequence !== dataReadSequence) return;
   if (pendingShiftWrites || readRevision !== localMutationRevision || planningInteractionBusy()) {
@@ -4067,7 +4068,7 @@ loadBackupStatus();
 backupStatusTimer = setInterval(loadBackupStatus, 60000);
 enableRealtime();
 
-// 51.8 — structured variations. Notes never determine status or relationships.
+// 51.9 — structured variations. Notes never determine status or relationships.
 let variationSourceSnapshot=null;
 let variationTargetSnapshot=null;
 let variationLinkSnapshot=null;
@@ -4370,7 +4371,7 @@ function openBulkEdit() {
 }
 if(!db){roomBlocks=loadLocal('dvs-room-blocks-v41',[]);roomBlocksReady=true;}
 
-// 51.8: room-only drag preserves all variation identifiers and dates.
+// 51.9: room-only drag preserves all variation identifiers and dates.
 async function moveLinkedRooms(candidates, originals) {
   if (!db || !variationsReady || pendingShiftWrites || unsavedShiftOverrides.size) {
     showToast('Attendi il completamento dei salvataggi e riprova.'); return;
@@ -4402,31 +4403,37 @@ async function moveLinkedRooms(candidates, originals) {
   } finally { pendingShiftWrites--;scheduleRealtimeDataRefresh(); }
 }
 
-// 51.8: atomic billable non-execution, independent from variation links/notes.
-async function toggleNotExecuted(id) {
-  const source=shifts.find(s=>s.id===id);
-  if (!db || !variationsReady || !source || source.confirmed || isVariedShift(source)) return;
+// 51.9: atomic billable non-execution, independent from variation links/notes.
+async function toggleNotExecuted(ids) {
+  const sources=ids.map(id=>shifts.find(s=>s.id===id));
+  if (!db || !variationsReady || !sources.length || sources.some(s=>!s || s.confirmed || isVariedShift(s))) return;
   if (pendingShiftWrites || unsavedShiftOverrides.size) return showToast('Attendi la sincronizzazione dei turni.');
-  const snapshot=structuredClone(source), next=!isNotExecutedShift(source);
+  // A mixed selection marks all as non-executed; an entirely inactive selection restores all.
+  const snapshots=structuredClone(sources), next=!sources.every(isNotExecutedShift);
+  const changedCount=sources.filter(s=>isNotExecutedShift(s)!==next).length;
   if (!next) {
-    const candidate={...source,isNotExecuted:false,editorId:null};
-    if (roomConflict(candidate,id)) return showToast('Impossibile ripristinare: la sala è occupata in questa fascia oraria.');
-    if (!approveBlockOverlaps([candidate])) return;
+    const candidates=sources.map(s=>({...s,isNotExecuted:false,editorId:null}));
+    const conflict=candidates.some((candidate,i)=>roomConflict(candidate,candidate.id) || candidates.slice(i+1).some(other=>other.room===candidate.room && other.date===candidate.date && overlaps(candidate,other)));
+    if (conflict) return showToast('Impossibile ripristinare: uno dei turni si sovrappone a un altro nella stessa sala. Nessun turno modificato.');
+    if (!approveBlockOverlaps(candidates)) return;
   }
-  if (!confirm(next ? 'Segnare il turno NON ESEGUITO? Resterà fatturabile, libererà la sala e verrà rimosso il montatore.' : 'Ripristinare il turno? Tornerà a occupare la sala, senza montatore assegnato.')) return;
+  const message=next
+    ? `Segnare ${changedCount===1?'il turno':changedCount+' turni'} come non eseguito? Restano fatturabili, liberano le sale e viene rimossa l’assegnazione del montatore.${sources.length>changedCount?' I turni già non eseguiti restano tali.':''}`
+    : `Ripristinare ${sources.length===1?'il turno':sources.length+' turni'}? Tornano a occupare le sale, senza montatore assegnato.`;
+  if (!confirm(message)) return;
   pendingShiftWrites++;localMutationRevision++;
   try {
-    const {data,error}=await db.rpc('set_shift_not_executed',{expected_shift:shiftDatabaseRow(snapshot),not_executed:next});
+    const {data,error}=await db.rpc('set_shifts_not_executed',{expected_shifts:snapshots.map(shiftDatabaseRow),not_executed:next});
     if(error)throw error;
-    if(!data?.shift)throw new Error('Risposta incompleta');
-    const changed=shiftFromDatabase(data.shift);
-    shifts=shifts.map(s=>s.id===changed.id ? changed : s);
+    if(!Array.isArray(data?.shifts) || data.shifts.length!==snapshots.length)throw new Error('Risposta incompleta');
+    const changed=new Map(data.shifts.map(row=>{const s=shiftFromDatabase(row);return [s.id,s];}));
+    shifts=shifts.map(s=>changed.get(s.id) || s);
     for(const link of data.variations || []) { variations=variations.filter(v=>v.id!==link.id);variations.push(link); }
     shiftUndoStack=[];shiftRedoStack=[];saveLocal();clearCutState();
     renderPlanning();renderDashboard();renderSummaries();
     if(document.getElementById('schemaView')?.classList.contains('active'))renderShiftSchema();
     if(document.getElementById('variablesView')?.classList.contains('active'))renderVariables();
-    showToast(next ? 'Turno NON ESEGUITO: sala libera, turno mantenuto nei conteggi fatturabili.' : 'Turno ripristinato. Puoi assegnare il montatore.');
+    showToast(next ? 'Non eseguito: sale libere, turni mantenuti nei conteggi fatturabili.' : 'Turni ripristinati. Puoi assegnare i montatori.');
   } catch(error) { showToast(`Operazione non confermata: ${error.message}. Ricarica e verifica prima di riprovare.`); }
   finally {pendingShiftWrites--;scheduleRealtimeDataRefresh();}
 }

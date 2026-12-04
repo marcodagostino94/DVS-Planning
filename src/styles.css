@@ -2730,3 +2730,29 @@ html.is-ipad-desktop .iphone-shift-menu { display:none !important; }
 
 /* 51.4 — keep line breaks in complete iPhone notes as on desktop. */
 html.is-iphone-device .shift-note { white-space:pre-wrap!important; }
+
+/* 51.9 — selection and provisional shifts in employee summaries. */
+#summariesView .summary-employee-row.is-active {
+  background:#f7e5e8;
+  box-shadow:inset 4px 0 0 #bd1730,inset 0 0 0 1px rgba(189,23,48,.42);
+}
+#summariesView .summary-employee-row.is-active .summary-employee-name {color:#99162b}
+#summariesView .summary-employee-row:focus-visible {outline:2px solid #bd1730;outline-offset:-3px}
+#summariesView .summary-shift-item.is-provisional {
+  background:#fcebed;
+  border-radius:10px;
+  box-shadow:inset 3px 0 0 #c32038;
+  padding-left:12px;
+  padding-right:12px;
+  margin-block:6px;
+}
+#summariesView .summary-shift-item.is-provisional .summary-shift-date,
+#summariesView .summary-shift-item.is-provisional .summary-shift-time {color:#a4142b}
+#summariesView .summary-provisional-label {
+  display:inline-block;
+  margin-top:8px;
+  color:#a4142b;
+  font-size:11px;
+  font-weight:800;
+  line-height:1.4;
+}
