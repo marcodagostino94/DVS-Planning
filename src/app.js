@@ -1,4 +1,4 @@
-// Planning DVS 51.9
+// Planning DVS 51.10
 
 const ROOMS = [
   ...Array.from({ length: 15 }, (_, index) => ({
@@ -1088,10 +1088,10 @@ function fitAllCardText(immediate = false) {
 }
 
 function normalizePlanningSlotHeights() {
-  // iPhone: intrinsic grid row sizing and flex stretch handle notes and multiple cards.
-  if (IS_IPHONE) return;
+  // iPhone keeps intrinsic fill except in rooms requiring stable status lanes.
   for (const room of ROOMS) {
     const roomCells = [...planningGrid.querySelectorAll(`.planning-cell[data-room="${room.id}"]`)];
+    if (IS_IPHONE && !roomCells.some(cell=>cell.classList.contains("status-aligned"))) continue;
     const slotCount = Math.max(0, ...roomCells.map(cell => cell.querySelectorAll(".shift-time-slot").length));
     for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
       const slots = roomCells
@@ -1100,19 +1100,19 @@ function normalizePlanningSlotHeights() {
       slots.forEach(slot => {
         slot.style.height = "auto";
         // Measure natural contents before stretching; never reuse a filled height.
-        if (IS_DESKTOP_MAC) {
+        if (IS_DESKTOP_MAC || IS_IPHONE) {
           const card = slot.querySelector(".shift-card, .room-block");
           if (card) card.style.height = "auto";
         }
       });
       const requiredHeight = Math.max(88, ...slots.map(slot => {
         const card = slot.querySelector(".shift-card, .room-block");
-        if (IS_DESKTOP_MAC) return Math.max(Number(slot.dataset.baseHeight || 88), card ? card.offsetHeight : 0);
+        if (IS_DESKTOP_MAC || IS_IPHONE) return Math.max(Number(slot.dataset.baseHeight || 88), card ? card.offsetHeight : 0);
         return card ? Math.ceil(card.scrollHeight) : Number(slot.dataset.baseHeight || 88);
       }));
       slots.forEach(slot => {
         slot.style.height = `${requiredHeight}px`;
-        if (IS_DESKTOP_MAC) {
+        if (IS_DESKTOP_MAC || IS_IPHONE) {
           const card = slot.querySelector(".shift-card, .room-block");
           if (card) card.style.height = "100%";
         }
@@ -1172,7 +1172,7 @@ function renderCard(shift) {
       style="--accent-rgb:${color.rgb}">
       <div class="shift-main">
         ${isInactiveShift(shift) ? '<div class="variation-content">' : ""}
-      ${isInactiveShift(shift) ? '<svg class="variation-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M4 4L96 96M96 4L4 96"/></svg>' : ""}
+      ${isInactiveShift(shift) ? `<svg class="variation-cross" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="${isNotExecutedShift(shift) ? 'M4 96L96 4' : 'M4 4L96 96M96 4L4 96'}"/></svg>` : ""}
         <div class="shift-production">${escapeHtml(shift.production)}</div>
         ${IS_IPAD ? "" : '<button class="iphone-shift-menu" type="button" aria-label="Azioni turno" title="Azioni turno">•••</button>'}
         <div class="shift-time">${escapeHtml(displayTime(shift.start))}${IS_IPHONE ? "–" : " – "}${escapeHtml(displayTime(shift.end))}</div>
@@ -1242,8 +1242,34 @@ function planningNeedsRender() {
   return !planningGrid.children.length || planningRenderSignature !== currentPlanningSignature();
 }
 
+function planningLaneKey(shift) {
+  return `${shift.start || '00:00'}|${shift.isRoomBlock ? 'block' : isNotExecutedShift(shift) ? 'not-executed' : 'regular'}`;
+}
+function comparePlanningLaneShifts(a,b) {
+  return String(a.end || '').localeCompare(String(b.end || ''))
+    || String(a.production || '').localeCompare(String(b.production || ''),'it')
+    || String(a.film || '').localeCompare(String(b.film || ''),'it')
+    || String(a.id).localeCompare(String(b.id));
+}
+function buildStatusTimeSlots(dailyBuckets) {
+  const groups=new Map();
+  for(const bucket of dailyBuckets) {
+    const counts=new Map();
+    for(const shift of [...bucket].sort(comparePlanningLaneShifts)) {
+      const key=planningLaneKey(shift), rank=counts.get(key) || 0;
+      counts.set(key,rank+1);
+      if(!groups.has(key)) groups.set(key,{key,start:shift.start || '00:00',kind:shift.isRoomBlock ? 'block' : isNotExecutedShift(shift) ? 'not-executed' : 'regular',heights:[]});
+      const group=groups.get(key);
+      group.heights[rank]=Math.max(group.heights[rank] || 88,shiftDisplayNote(shift) ? 102 : 88);
+    }
+  }
+  const order={'block':0,'not-executed':1,'regular':2};
+  return [...groups.values()].sort((a,b)=>a.start.localeCompare(b.start) || order[a.kind]-order[b.kind])
+    .flatMap(group=>group.heights.map(height=>({start:group.start,height,laneKey:group.key})));
+}
 function buildRoomTimeSlots(roomId, dateMeta, shiftIndex) {
   const dailyBuckets = dateMeta.map(meta => shiftIndex.get(`${roomId}|${meta.iso}`) || []);
+  if (dailyBuckets.some(bucket=>bucket.some(isNotExecutedShift))) return buildStatusTimeSlots(dailyBuckets);
   const slotCount = Math.max(0, ...dailyBuckets.map(bucket => bucket.length));
   return Array.from({ length: slotCount }, (_, slotIndex) => {
     const completeBuckets = dailyBuckets.filter(bucket => bucket.length === slotCount);
@@ -1264,6 +1290,14 @@ function buildRoomTimeSlots(roomId, dateMeta, shiftIndex) {
 function alignDayShiftsToSlots(dayShifts, timeSlots) {
   const aligned = Array(timeSlots.length).fill(null);
   const freeSlots = new Set(timeSlots.map((_, index) => index));
+  if(timeSlots.some(slot=>slot.laneKey)) {
+    for(const shift of [...dayShifts].sort(comparePlanningLaneShifts)) {
+      const index=timeSlots.findIndex((slot,i)=>freeSlots.has(i) && slot.laneKey===planningLaneKey(shift));
+      if(index<0) throw new Error('Riga del planning non disponibile');
+      aligned[index]=shift;freeSlots.delete(index);
+    }
+    return aligned;
+  }
   for (const shift of dayShifts) {
     const exactIndex = timeSlots.findIndex((slot, index) => freeSlots.has(index) && slot.start === shift.start);
     const chosenIndex = exactIndex >= 0
@@ -1285,7 +1319,7 @@ function isStandardSplitShift(shift) {
 }
 
 function shouldSpanTwoPlanningSlots(dayShifts, timeSlots) {
-  return timeSlots.length === 2
+  return !timeSlots.some(slot=>slot.laneKey) && timeSlots.length === 2
     && dayShifts.length === 1
     && !isStandardSplitShift(dayShifts[0]);
 }
@@ -1351,7 +1385,8 @@ function renderPlanning() {
     if (GROUPS[roomIndex]) html.push(`<div class="group-row">${GROUPS[roomIndex]}</div>`);
 
     const timeSlots = buildRoomTimeSlots(room.id, dateMeta, shiftIndex);
-    const rowHeight = IS_IPHONE ? 98 : Math.max(98,
+    const statusLanes = timeSlots.some(slot=>slot.laneKey);
+    const rowHeight = IS_IPHONE && !statusLanes ? 98 : Math.max(98,
       timeSlots.reduce((total, slot) => total + slot.height, 0)
       + Math.max(0, timeSlots.length - 1) * 5
       + 10);
@@ -1363,11 +1398,11 @@ function renderPlanning() {
       const isSelected = selectedCell?.room === room.id && selectedCell?.date === meta.iso;
       const dayShifts = shiftIndex.get(`${room.id}|${meta.iso}`) || [];
       const spansTwoSlots = shouldSpanTwoPlanningSlots(dayShifts, timeSlots);
-      const alignedShifts = spansTwoSlots ? [] : (dayShifts.some(s=>s.isRoomBlock) ? [...dayShifts,...Array(timeSlots.length-dayShifts.length).fill(null)] : alignDayShiftsToSlots(dayShifts, timeSlots));
+      const alignedShifts = spansTwoSlots ? [] : (!statusLanes && dayShifts.some(s=>s.isRoomBlock) ? [...dayShifts,...Array(timeSlots.length-dayShifts.length).fill(null)] : alignDayShiftsToSlots(dayShifts, timeSlots));
       const spanningHeight = spansTwoSlots
         ? timeSlots[0].height + timeSlots[1].height + 5
         : 0;
-      const alignedCards = IS_IPHONE
+      const alignedCards = IS_IPHONE && !statusLanes
         ? dayShifts.map(shift => `<div class="shift-time-slot iphone-fill-slot">${renderCard(shift)}</div>`).join("")
         : spansTwoSlots
         ? `<div class="shift-time-slot spans-two" data-span-slots="2" data-base-height="${spanningHeight}" style="min-height:${spanningHeight}px">${renderCard(dayShifts[0])}</div>`
@@ -1376,7 +1411,7 @@ function renderPlanning() {
         ).join("") : "";
 
       html.push(`
-        <div class="planning-cell ${meta.weekend ? "weekend" : ""} ${meta.holiday ? "holiday" : ""} ${meta.weekStart ? "week-start" : ""} ${meta.outsideMonth ? "outside-month" : ""} ${isSelected ? "cell-selected" : ""}"
+        <div class="planning-cell${statusLanes ? " status-aligned" : ""} ${meta.weekend ? "weekend" : ""} ${meta.holiday ? "holiday" : ""} ${meta.weekStart ? "week-start" : ""} ${meta.outsideMonth ? "outside-month" : ""} ${isSelected ? "cell-selected" : ""}"
           style="--row-height:${rowHeight}px" data-room="${room.id}" data-date="${meta.iso}">
           ${isSelected ? '<span class="cell-selection-dot" aria-hidden="true"></span>' : ""}
           ${alignedCards}
@@ -3241,12 +3276,12 @@ function openPrintPreview() {
       });
     });
     const weekLabel=`${shortPrintDate(week.start)} – ${shortPrintDate(week.end)}`;
-    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.9</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
+    return `<main class="paper"><header class="head"><div><h1>Digital Video Service</h1><p>PLANNING · ${escapeHtml(monthName(printMonth))}</p><small>Settimana ${escapeHtml(weekLabel)}</small></div><strong>${selectedRooms.length===ROOMS.length?'Tutte le sale':`${selectedRooms.length} sale selezionate`}</strong></header><section class="grid">${cells.join('')}</section><footer class="page-footer"><span>Planning DVS 51.10</span><span>Pagina ${pageIndex+1} di ${selectedWeeks.length}</span></footer></main>`;
   }).join('');
   const popup=window.open('','_blank');
   if(!popup)return showToast('Consenti l’apertura della finestra di anteprima');
   popup.document.open();
-  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.9 · ${escapeHtml(periodLabel)}</title><style>
+  popup.document.write(`<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Planning DVS 51.10 · ${escapeHtml(periodLabel)}</title><style>
   :root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#17181b;background:#e9eaed}*{box-sizing:border-box}body{margin:0}.preview-bar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;padding:14px 22px;background:#111318;color:#fff;box-shadow:0 5px 20px #0003}.preview-bar div{display:flex;gap:10px}.preview-bar button{border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer}.preview-bar .print{background:#e54b57;color:#fff}.paper{margin:24px auto;background:#fff;width:min(1500px,calc(100vw - 48px));padding:22px;box-shadow:0 12px 45px #0002;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #17181b;padding-bottom:12px;margin-bottom:14px}.head h1{margin:0;font-size:24px}.head p{margin:4px 0 0;color:#5d626c}.head small{display:block;margin-top:3px;color:#777}.head strong{font-size:13px}.grid{display:grid;grid-template-columns:95px repeat(7,${autoFit?'minmax(0,1fr)':'150px'});width:100%;border:1px solid #cfd2d8;border-right:0;border-bottom:0}.grid>div{border-right:1px solid #cfd2d8;border-bottom:1px solid #cfd2d8}.p-corner,.p-day{height:50px;background:#f1f2f4;display:flex;align-items:center;justify-content:center}.p-corner{font-size:11px;font-weight:800}.p-day{flex-direction:column}.p-day span{font-size:9px;font-weight:800}.p-day b{font-size:18px}.p-day small{font-size:7px}.p-day.weekend,.p-cell.weekend{background:#f7f1f2}.p-day.outside{opacity:.55}.p-room{padding:8px;font-size:11px;font-weight:800;background:#f6f7f8;display:flex;align-items:flex-start}.p-cell{min-height:94px;padding:4px;background:#fff}.p-shift{--accent:61,125,235;border:1px solid rgba(var(--accent),.55);border-radius:7px;background:rgba(var(--accent),.18);overflow:hidden;margin-bottom:4px;font-size:7px;break-inside:avoid}.p-shift.provvisorio{background:#fff;border-style:dashed}.p-main{padding:5px}.p-main b,.p-main strong,.p-main em,.p-main time,.p-main small{display:block;white-space:normal;overflow-wrap:anywhere}.p-main b{font-size:8px}.p-main time{font-weight:700;margin:2px 0}.p-main strong{font-size:8px}.p-main em{font-style:normal;font-weight:700;margin-top:2px}.p-main small{margin-top:3px;border-top:1px solid #0002;padding-top:2px}.p-shift footer{background:rgba(var(--accent),.32);padding:4px 5px;font-weight:800}.p-shift.confirmed footer:after{content:'  ●';font-size:6px}.page-footer{margin-top:12px;display:flex;justify-content:space-between;font-size:9px;color:#777}@page{size:A4 landscape;margin:8mm}@media print{body{background:#fff}.preview-bar{display:none}.paper{margin:0;padding:0;box-shadow:none;width:100%;height:auto;break-after:page;page-break-after:always}.paper:last-child{break-after:auto;page-break-after:auto}.grid{width:100%;grid-template-columns:72px repeat(7,minmax(0,1fr))}.p-cell{min-height:60px;padding:2px}.p-room{font-size:8px;padding:4px}.p-day{height:38px}.p-day b{font-size:13px}.p-shift{font-size:5px;border-radius:3px;margin-bottom:2px}.p-main{padding:2px}.p-main b,.p-main strong{font-size:5.5px}.p-shift footer{padding:2px}.head{margin-bottom:6px;padding-bottom:6px}.head h1{font-size:16px}.head p,.head strong,.head small{font-size:8px}.page-footer{font-size:7px}}
   </style></head><body><div class="preview-bar"><button onclick="window.close()">‹ Torna alle impostazioni</button><div><button class="print" onclick="window.print()">Stampa / Salva PDF</button></div></div>${pages}</body></html>`);
   popup.document.close();
@@ -3271,7 +3306,7 @@ function updateIPhoneChrome(viewName) {
   document.querySelectorAll(".iphone-nav-item[data-view]").forEach(item => item.classList.toggle("active", item.dataset.view === viewName));
   updateIPhoneNavIndicator(viewName);
   const title = document.getElementById("iphoneSectionTitle");
-  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.9";
+  if (title) title.textContent = IPHONE_VIEW_TITLES[viewName] || "Planning DVS 51.10";
   const action = document.getElementById("iphoneContextAction");
   if (!action) return;
   action.classList.add("hidden");
@@ -3464,7 +3499,7 @@ document.querySelectorAll("[data-settings-section]").forEach(button => button.ad
   const sections = {
     backup: { title:"Backup", subtitle:"Stato e autorizzazione", html:backupSettingsHtml() },
     print: { title:"Stampa", subtitle:"Centro Stampa", html:printSettingsHtml() },
-    info: { title:"Informazioni", subtitle:"Planning DVS 51.9", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.9</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include turni NON ESEGUITI fatturabili con ripristino, variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.9</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
+    info: { title:"Informazioni", subtitle:"Planning DVS 51.10", html:`<img class="settings-info-logo" src="./assets/logos/digital-video-full.png" alt="Digital Video"><h2>Planning DVS 51.10</h2><p>Applicazione collaborativa per la gestione del Planning di Digital Video Service. Include turni NON ESEGUITI fatturabili con ripristino, variazioni ufficiali e non ufficiali collegate, con Schema turni basato sulla collocazione ufficiale, modifica e annullamento, disponibilità sale indipendente dai turni con X, blocchi sala, modifica multipla, Variabili con ID richiesta e Schema turni mensile riservato alla produzione RAI.</p><div class="settings-info-meta"><div><span>Versione</span><strong>Planning DVS 51.10</strong></div><div><span>Ideazione e sviluppo</span><strong>Marco D'Agostino per Digital Video Service</strong></div><div><span>Sincronizzazione</span><strong>Supabase Realtime</strong></div></div><p class="settings-info-copyright"><strong>Copyright © 2026 Marco D'Agostino per Digital Video Service</strong><br>Tutti i diritti riservati.</p>` }
   };
   const selected = sections[section];
   if (!selected) return;
@@ -3822,7 +3857,7 @@ async function loadSupabaseData() {
 
   if (variationsResult.error || (shiftsResult.data || []).some(row => !Object.hasOwn(row,'is_varied') || !Object.hasOwn(row,'is_not_executed'))) {
     variationsReady=false;
-    showToast('Versione 51.9: esegui lo script 005_non_eseguito.sql e ricarica.'); return;
+    showToast('Versione 51.10: esegui lo script 005_non_eseguito.sql e ricarica.'); return;
   }
   if (readSequence !== dataReadSequence) return;
   if (pendingShiftWrites || readRevision !== localMutationRevision || planningInteractionBusy()) {
@@ -4068,7 +4103,7 @@ loadBackupStatus();
 backupStatusTimer = setInterval(loadBackupStatus, 60000);
 enableRealtime();
 
-// 51.9 — structured variations. Notes never determine status or relationships.
+// 51.10 — structured variations. Notes never determine status or relationships.
 let variationSourceSnapshot=null;
 let variationTargetSnapshot=null;
 let variationLinkSnapshot=null;
@@ -4371,7 +4406,7 @@ function openBulkEdit() {
 }
 if(!db){roomBlocks=loadLocal('dvs-room-blocks-v41',[]);roomBlocksReady=true;}
 
-// 51.9: room-only drag preserves all variation identifiers and dates.
+// 51.10: room-only drag preserves all variation identifiers and dates.
 async function moveLinkedRooms(candidates, originals) {
   if (!db || !variationsReady || pendingShiftWrites || unsavedShiftOverrides.size) {
     showToast('Attendi il completamento dei salvataggi e riprova.'); return;
@@ -4403,7 +4438,7 @@ async function moveLinkedRooms(candidates, originals) {
   } finally { pendingShiftWrites--;scheduleRealtimeDataRefresh(); }
 }
 
-// 51.9: atomic billable non-execution, independent from variation links/notes.
+// 51.10: atomic billable non-execution, independent from variation links/notes.
 async function toggleNotExecuted(ids) {
   const sources=ids.map(id=>shifts.find(s=>s.id===id));
   if (!db || !variationsReady || !sources.length || sources.some(s=>!s || s.confirmed || isVariedShift(s))) return;

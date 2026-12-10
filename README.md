@@ -1,4 +1,9 @@
-# Planning DVS 51.9 — Backup Agent 2.4.1
+# Planning DVS 51.10 — Backup Agent 2.4.1
+
+## Novità 51.10
+Nel Planning il turno NON ESEGUITO ha una sola diagonale / nello stesso stile della X; la nota rossa NON ESEGUITO resta visibile. I turni variati conservano la X.
+Nelle sale contenenti non eseguiti, le righe sono ordinate per orario d’inizio e stato per l’intero periodo visualizzato. A parità d’orario il non eseguito precede il turno ordinario. Le posizioni mancanti restano vuote, evitando inversioni tra giorni. Più turni dello stesso tipo hanno righe distinte. I blocchi sala restano visibili in righe dedicate. Le sale senza non eseguiti mantengono il comportamento precedente.
+Aggiornamento dalla 51.9 aggiornata: pubblicare soltanto i file dell’app. Nessuna nuova SQL. Agent 2.4.1 invariato: non reinstallarlo se già presente. Questa modifica riguarda la visualizzazione del Planning, non l’esportazione Excel.
 
 ## Novità 51.9 — Riepiloghi
 La riga del dipendente selezionato ha uno sfondo rosato e un bordo rosso persistente. I turni provvisori nel dettaglio hanno uno sfondo rosato e la dicitura rossa PROVVISORIO · Da verificare. Lo stato provvisorio resta distinto dalla conferma del turno: un provvisorio confermato rimane evidenziato finché non viene reso definitivo.
@@ -58,3 +63,5 @@ Excel generati e verificati per 2026 e 2027: dodici fogli, NON ESEGUITO distinto
 Verifica 51.9: sintassi JavaScript, rendering dei Riepiloghi e confronto delle funzioni di conteggio; Installer identico alla 51.8. Aggiunta SQL 006 per operazioni multiple atomiche. Resa sui dispositivi da verificare nel test dell’utente.
 
 Verifica azione multipla 51.9 aggiornata: SQL 006 provata su PostgreSQL locale con selezioni miste, ripristino multiplo, conflitti tra i turni ripristinati e turni esterni, rollback completo su errore o dati obsoleti. Nessuna scrittura sul database reale.
+
+Verifica 51.10: sintassi JavaScript e casi di allineamento con input in ordine diverso, posizioni mancanti, più turni alla stessa ora, blocchi sala e sale senza non eseguiti. Verificati SVG diagonale/X e conservazione nota; SQL e installer identici alla 51.9. Verifica visiva sui dispositivi da effettuare nel test dell’utente: browser locale non disponibile.

@@ -1,0 +1,7 @@
+Planning DVS 51.10
+- NON ESEGUITO: diagonale / al posto della X; nota rossa conservata.
+- Variazioni: X invariata.
+- Allineamento per orario e stato nelle sale con non eseguiti, con righe riservate tra i giorni.
+- Sale senza non eseguiti: disposizione precedente conservata.
+- Database, conteggi, variazioni e Backup Agent 2.4.1 invariati.
+- Conservate le migliorie Riepiloghi e l’azione multipla della 51.9.

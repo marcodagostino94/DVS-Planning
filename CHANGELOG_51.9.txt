@@ -1,9 +1,0 @@
-Planning DVS 51.9
-- Riepiloghi: dipendente selezionato evidenziato con bordo e sfondo persistenti.
-- Dettaglio: turni provvisori rosati con dicitura PROVVISORIO · Da verificare.
-- Evidenza legata allo stato provvisorio, indipendente dalla conferma.
-- Conteggi, ore e Backup Agent 2.4.1 invariati.
-- Menu Non eseguito sotto Rendi provvisorio.
-- Non eseguito e Ripristina turni anche su selezione multipla, con transazione atomica.
-- SQL 006_non_eseguito_multiplo.sql richiesta dopo 005.
-- Conservate tutte le funzioni della 51.8, incluso NON ESEGUITO.
