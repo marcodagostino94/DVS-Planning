@@ -1,7 +1,9 @@
-Planning DVS 51.10
+Planning DVS 51.10 — correzione disposizione
 - NON ESEGUITO: diagonale / al posto della X; nota rossa conservata.
 - Variazioni: X invariata.
-- Allineamento per orario e stato nelle sale con non eseguiti, con righe riservate tra i giorni.
-- Sale senza non eseguiti: disposizione precedente conservata.
+- Eliminate le righe riservate ai non eseguiti e i relativi spazi vuoti.
+- Numero di posizioni basato sui turni effettivi della giornata più piena.
+- Nei giorni con più turni: ordine cronologico stabile; a parità di orario, non eseguiti prima degli altri.
+- Ripristinato il normale riempimento delle card, anche su iPhone.
 - Database, conteggi, variazioni e Backup Agent 2.4.1 invariati.
-- Conservate le migliorie Riepiloghi e l’azione multipla della 51.9.
+- Nessuna nuova SQL, nessuna reinstallazione del Backup Agent.

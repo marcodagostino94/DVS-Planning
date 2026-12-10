@@ -2,7 +2,7 @@
 
 ## Novità 51.10
 Nel Planning il turno NON ESEGUITO ha una sola diagonale / nello stesso stile della X; la nota rossa NON ESEGUITO resta visibile. I turni variati conservano la X.
-Nelle sale contenenti non eseguiti, le righe sono ordinate per orario d’inizio e stato per l’intero periodo visualizzato. A parità d’orario il non eseguito precede il turno ordinario. Le posizioni mancanti restano vuote, evitando inversioni tra giorni. Più turni dello stesso tipo hanno righe distinte. I blocchi sala restano visibili in righe dedicate. Le sale senza non eseguiti mantengono il comportamento precedente.
+La disposizione mantiene il numero massimo effettivo di turni presenti in una singola giornata della sala, senza righe riservate ai non eseguiti. Un solo turno conserva la disposizione normale e il riempimento precedente. Nei giorni con più turni, l’ordine segue l’orario; a parità d’orario i non eseguiti precedono gli altri, con criteri stabili. La diagonale e la nota non aggiungono posizioni vuote. Su iPhone resta il riempimento dell’intera altezza disponibile.
 Aggiornamento dalla 51.9 aggiornata: pubblicare soltanto i file dell’app. Nessuna nuova SQL. Agent 2.4.1 invariato: non reinstallarlo se già presente. Questa modifica riguarda la visualizzazione del Planning, non l’esportazione Excel.
 
 ## Novità 51.9 — Riepiloghi
@@ -20,7 +20,7 @@ Eseguire `database/006_non_eseguito_multiplo.sql` (richiede 005 già applicata),
 La SQL aggiunge lo stato `is_not_executed` e aggiorna i controlli di disponibilità. I turni esistenti rimangono invariati. Pubblicare i file su GitHub non esegue la SQL. Le vecchie app non conoscono il nuovo stato: aggiornarle prima di utilizzare NON ESEGUITO.
 
 ## NON ESEGUITO / Ripristina turno
-Nel menu scegliere «Non eseguito», sotto «Rendi provvisorio», anche selezionando più turni. Se sono tutti non eseguiti, compare «Ripristina turno» o «Ripristina turni». Una selezione mista viene resa interamente non eseguita; i turni già tali restano non eseguiti. La modifica multipla è atomica: se un turno fallisce, nessuno viene modificato. Il turno conserva produzione, programma, orario, stato e dati fatturabili; compare la X e la dicitura rossa NON ESEGUITO, senza cancellare le note. Il montatore viene rimosso; la sala resta libera e il turno non concorre alla presenza operativa. Resta incluso in Schema turni RAI e nei conteggi dei Variabili.
+Nel menu scegliere «Non eseguito», sotto «Rendi provvisorio», anche selezionando più turni. Se sono tutti non eseguiti, compare «Ripristina turno» o «Ripristina turni». Una selezione mista viene resa interamente non eseguita; i turni già tali restano non eseguiti. La modifica multipla è atomica: se un turno fallisce, nessuno viene modificato. Il turno conserva produzione, programma, orario, stato e dati fatturabili; compare la diagonale / e la dicitura rossa NON ESEGUITO, senza cancellare le note. Il montatore viene rimosso; la sala resta libera e il turno non concorre alla presenza operativa. Resta incluso in Schema turni RAI e nei conteggi dei Variabili.
 
 La dicitura è generata dallo stato nel database: scriverla o cancellarla nelle note non cambia lo stato. Non viene creato un altro turno. Se è la destinazione di una variazione, il collegamento rimane; le regole ufficiale/non ufficiale dello Schema turni restano valide.
 

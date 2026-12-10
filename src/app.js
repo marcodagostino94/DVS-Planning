@@ -1088,10 +1088,10 @@ function fitAllCardText(immediate = false) {
 }
 
 function normalizePlanningSlotHeights() {
-  // iPhone keeps intrinsic fill except in rooms requiring stable status lanes.
+  // iPhone: intrinsic grid row sizing and flex stretch handle notes and multiple cards.
+  if (IS_IPHONE) return;
   for (const room of ROOMS) {
     const roomCells = [...planningGrid.querySelectorAll(`.planning-cell[data-room="${room.id}"]`)];
-    if (IS_IPHONE && !roomCells.some(cell=>cell.classList.contains("status-aligned"))) continue;
     const slotCount = Math.max(0, ...roomCells.map(cell => cell.querySelectorAll(".shift-time-slot").length));
     for (let slotIndex = 0; slotIndex < slotCount; slotIndex += 1) {
       const slots = roomCells
@@ -1100,19 +1100,19 @@ function normalizePlanningSlotHeights() {
       slots.forEach(slot => {
         slot.style.height = "auto";
         // Measure natural contents before stretching; never reuse a filled height.
-        if (IS_DESKTOP_MAC || IS_IPHONE) {
+        if (IS_DESKTOP_MAC) {
           const card = slot.querySelector(".shift-card, .room-block");
           if (card) card.style.height = "auto";
         }
       });
       const requiredHeight = Math.max(88, ...slots.map(slot => {
         const card = slot.querySelector(".shift-card, .room-block");
-        if (IS_DESKTOP_MAC || IS_IPHONE) return Math.max(Number(slot.dataset.baseHeight || 88), card ? card.offsetHeight : 0);
+        if (IS_DESKTOP_MAC) return Math.max(Number(slot.dataset.baseHeight || 88), card ? card.offsetHeight : 0);
         return card ? Math.ceil(card.scrollHeight) : Number(slot.dataset.baseHeight || 88);
       }));
       slots.forEach(slot => {
         slot.style.height = `${requiredHeight}px`;
-        if (IS_DESKTOP_MAC || IS_IPHONE) {
+        if (IS_DESKTOP_MAC) {
           const card = slot.querySelector(".shift-card, .room-block");
           if (card) card.style.height = "100%";
         }
@@ -1224,7 +1224,7 @@ function buildPlanningShiftIndex(source = shifts) {
     else index.set(key, [shift]);
   }
   for (const bucket of index.values()) {
-    bucket.sort((a, b) => Number(Boolean(b.isRoomBlock && b.all_day))-Number(Boolean(a.isRoomBlock && a.all_day)) || String(a.start || "").localeCompare(String(b.start || "")));
+    bucket.sort((a, b) => Number(Boolean(b.isRoomBlock && b.all_day))-Number(Boolean(a.isRoomBlock && a.all_day)) || String(a.start || "").localeCompare(String(b.start || "")) || Number(isNotExecutedShift(b))-Number(isNotExecutedShift(a)) || String(a.end || "").localeCompare(String(b.end || "")) || String(a.production || "").localeCompare(String(b.production || ""), "it") || String(a.film || "").localeCompare(String(b.film || ""), "it") || String(a.id).localeCompare(String(b.id)));
   }
   return index;
 }
@@ -1242,34 +1242,8 @@ function planningNeedsRender() {
   return !planningGrid.children.length || planningRenderSignature !== currentPlanningSignature();
 }
 
-function planningLaneKey(shift) {
-  return `${shift.start || '00:00'}|${shift.isRoomBlock ? 'block' : isNotExecutedShift(shift) ? 'not-executed' : 'regular'}`;
-}
-function comparePlanningLaneShifts(a,b) {
-  return String(a.end || '').localeCompare(String(b.end || ''))
-    || String(a.production || '').localeCompare(String(b.production || ''),'it')
-    || String(a.film || '').localeCompare(String(b.film || ''),'it')
-    || String(a.id).localeCompare(String(b.id));
-}
-function buildStatusTimeSlots(dailyBuckets) {
-  const groups=new Map();
-  for(const bucket of dailyBuckets) {
-    const counts=new Map();
-    for(const shift of [...bucket].sort(comparePlanningLaneShifts)) {
-      const key=planningLaneKey(shift), rank=counts.get(key) || 0;
-      counts.set(key,rank+1);
-      if(!groups.has(key)) groups.set(key,{key,start:shift.start || '00:00',kind:shift.isRoomBlock ? 'block' : isNotExecutedShift(shift) ? 'not-executed' : 'regular',heights:[]});
-      const group=groups.get(key);
-      group.heights[rank]=Math.max(group.heights[rank] || 88,shiftDisplayNote(shift) ? 102 : 88);
-    }
-  }
-  const order={'block':0,'not-executed':1,'regular':2};
-  return [...groups.values()].sort((a,b)=>a.start.localeCompare(b.start) || order[a.kind]-order[b.kind])
-    .flatMap(group=>group.heights.map(height=>({start:group.start,height,laneKey:group.key})));
-}
 function buildRoomTimeSlots(roomId, dateMeta, shiftIndex) {
   const dailyBuckets = dateMeta.map(meta => shiftIndex.get(`${roomId}|${meta.iso}`) || []);
-  if (dailyBuckets.some(bucket=>bucket.some(isNotExecutedShift))) return buildStatusTimeSlots(dailyBuckets);
   const slotCount = Math.max(0, ...dailyBuckets.map(bucket => bucket.length));
   return Array.from({ length: slotCount }, (_, slotIndex) => {
     const completeBuckets = dailyBuckets.filter(bucket => bucket.length === slotCount);
@@ -1288,16 +1262,9 @@ function buildRoomTimeSlots(roomId, dateMeta, shiftIndex) {
 }
 
 function alignDayShiftsToSlots(dayShifts, timeSlots) {
+  if (dayShifts.length === timeSlots.length) return [...dayShifts];
   const aligned = Array(timeSlots.length).fill(null);
   const freeSlots = new Set(timeSlots.map((_, index) => index));
-  if(timeSlots.some(slot=>slot.laneKey)) {
-    for(const shift of [...dayShifts].sort(comparePlanningLaneShifts)) {
-      const index=timeSlots.findIndex((slot,i)=>freeSlots.has(i) && slot.laneKey===planningLaneKey(shift));
-      if(index<0) throw new Error('Riga del planning non disponibile');
-      aligned[index]=shift;freeSlots.delete(index);
-    }
-    return aligned;
-  }
   for (const shift of dayShifts) {
     const exactIndex = timeSlots.findIndex((slot, index) => freeSlots.has(index) && slot.start === shift.start);
     const chosenIndex = exactIndex >= 0
@@ -1319,7 +1286,7 @@ function isStandardSplitShift(shift) {
 }
 
 function shouldSpanTwoPlanningSlots(dayShifts, timeSlots) {
-  return !timeSlots.some(slot=>slot.laneKey) && timeSlots.length === 2
+  return timeSlots.length === 2
     && dayShifts.length === 1
     && !isStandardSplitShift(dayShifts[0]);
 }
@@ -1385,8 +1352,7 @@ function renderPlanning() {
     if (GROUPS[roomIndex]) html.push(`<div class="group-row">${GROUPS[roomIndex]}</div>`);
 
     const timeSlots = buildRoomTimeSlots(room.id, dateMeta, shiftIndex);
-    const statusLanes = timeSlots.some(slot=>slot.laneKey);
-    const rowHeight = IS_IPHONE && !statusLanes ? 98 : Math.max(98,
+    const rowHeight = IS_IPHONE ? 98 : Math.max(98,
       timeSlots.reduce((total, slot) => total + slot.height, 0)
       + Math.max(0, timeSlots.length - 1) * 5
       + 10);
@@ -1398,11 +1364,11 @@ function renderPlanning() {
       const isSelected = selectedCell?.room === room.id && selectedCell?.date === meta.iso;
       const dayShifts = shiftIndex.get(`${room.id}|${meta.iso}`) || [];
       const spansTwoSlots = shouldSpanTwoPlanningSlots(dayShifts, timeSlots);
-      const alignedShifts = spansTwoSlots ? [] : (!statusLanes && dayShifts.some(s=>s.isRoomBlock) ? [...dayShifts,...Array(timeSlots.length-dayShifts.length).fill(null)] : alignDayShiftsToSlots(dayShifts, timeSlots));
+      const alignedShifts = spansTwoSlots ? [] : (dayShifts.some(s=>s.isRoomBlock) ? [...dayShifts,...Array(timeSlots.length-dayShifts.length).fill(null)] : alignDayShiftsToSlots(dayShifts, timeSlots));
       const spanningHeight = spansTwoSlots
         ? timeSlots[0].height + timeSlots[1].height + 5
         : 0;
-      const alignedCards = IS_IPHONE && !statusLanes
+      const alignedCards = IS_IPHONE
         ? dayShifts.map(shift => `<div class="shift-time-slot iphone-fill-slot">${renderCard(shift)}</div>`).join("")
         : spansTwoSlots
         ? `<div class="shift-time-slot spans-two" data-span-slots="2" data-base-height="${spanningHeight}" style="min-height:${spanningHeight}px">${renderCard(dayShifts[0])}</div>`
@@ -1411,7 +1377,7 @@ function renderPlanning() {
         ).join("") : "";
 
       html.push(`
-        <div class="planning-cell${statusLanes ? " status-aligned" : ""} ${meta.weekend ? "weekend" : ""} ${meta.holiday ? "holiday" : ""} ${meta.weekStart ? "week-start" : ""} ${meta.outsideMonth ? "outside-month" : ""} ${isSelected ? "cell-selected" : ""}"
+        <div class="planning-cell ${meta.weekend ? "weekend" : ""} ${meta.holiday ? "holiday" : ""} ${meta.weekStart ? "week-start" : ""} ${meta.outsideMonth ? "outside-month" : ""} ${isSelected ? "cell-selected" : ""}"
           style="--row-height:${rowHeight}px" data-room="${room.id}" data-date="${meta.iso}">
           ${isSelected ? '<span class="cell-selection-dot" aria-hidden="true"></span>' : ""}
           ${alignedCards}
