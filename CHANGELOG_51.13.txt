@@ -1,0 +1,6 @@
+Planning DVS 51.13
+- Non eseguiti: altezza naturale della card in base al contenuto, anche nelle righe più alte e su iPhone.
+- Ripristinata la fascia inferiore CLIENTE quando il turno è assegnato al cliente.
+- Conservati produzione, programma, diagonale / e NON ESEGUITO; orario e lavorazione nascosti.
+- Allineamento degli altri turni invariato. Storico variazioni della 51.12 conservato.
+- Nessuna nuova SQL. Backup Agent invariato.

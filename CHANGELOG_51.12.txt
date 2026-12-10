@@ -1,7 +1,0 @@
-Planning DVS 51.12
-- Storico delle variazioni collegate sulla card: una riga VARIATO DAL per ogni passaggio, dalla prima all’ultima.
-- MAIL per variazioni ufficiali; NON UFFICIALE per quelle consensuali.
-- Note personali e indicazione di destinazione sulle origini non ufficiali conservate.
-- Storico ricavato dai collegamenti, aggiornato dopo modifica e annullamento, anche per catene esistenti.
-- Database, conteggi, Schema turni e Backup Agent invariati. Nessuna nuova SQL.
-- Non eseguiti: conservata la card essenziale della 51.11.

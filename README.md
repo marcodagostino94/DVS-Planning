@@ -1,6 +1,9 @@
-# Planning DVS 51.12 — Backup Agent 2.4.1
+# Planning DVS 51.13 — Backup Agent 2.4.1
 
-## Novità 51.12
+## Novità 51.13
+Le card Non eseguito hanno altezza naturale basata sul contenuto, senza estendersi per riempire la riga. La fascia CLIENTE viene mostrata quando presente. Gli altri turni mantengono il loro allineamento. Nessuna nuova SQL o modifica al Backup Agent.
+
+## Storico variazioni
 Le card mostrano tutti i passaggi della catena di variazioni, in ordine cronologico, con una riga VARIATO DAL giorno mese - MAIL (o NON UFFICIALE) per passaggio. Lo storico è ricostruito dai collegamenti esistenti: non richiede nuove SQL e non modifica i conteggi. Le note personali rimangono visibili. Le catene prive di collegamenti non possono essere ricostruite. Backup Agent 2.4.1 invariato.
 
 ## Modifiche precedenti
@@ -76,4 +79,4 @@ Verifica 51.9: sintassi JavaScript, rendering dei Riepiloghi e confronto delle f
 
 Verifica azione multipla 51.9 aggiornata: SQL 006 provata su PostgreSQL locale con selezioni miste, ripristino multiplo, conflitti tra i turni ripristinati e turni esterni, rollback completo su errore o dati obsoleti. Nessuna scrittura sul database reale.
 
-Verifica 51.12: sintassi JavaScript e casi di allineamento con input in ordine diverso, posizioni mancanti, più turni alla stessa ora, blocchi sala e sale senza non eseguiti. Verificati SVG diagonale/X e conservazione nota; SQL e installer identici alla 51.9. Verifica visiva sui dispositivi da effettuare nel test dell’utente: browser locale non disponibile.
+Verifica 51.13: sintassi JavaScript e casi di allineamento con input in ordine diverso, posizioni mancanti, più turni alla stessa ora, blocchi sala e sale senza non eseguiti. Verificati SVG diagonale/X e conservazione nota; SQL e installer identici alla 51.9. Verifica visiva sui dispositivi da effettuare nel test dell’utente: browser locale non disponibile.
