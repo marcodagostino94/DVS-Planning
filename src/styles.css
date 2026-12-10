@@ -2731,7 +2731,7 @@ html.is-ipad-desktop .iphone-shift-menu { display:none !important; }
 /* 51.4 — keep line breaks in complete iPhone notes as on desktop. */
 html.is-iphone-device .shift-note { white-space:pre-wrap!important; }
 
-/* 51.10 — selection and provisional shifts in employee summaries. */
+/* 51.12 — selection and provisional shifts in employee summaries. */
 #summariesView .summary-employee-row.is-active {
   background:#f7e5e8;
   box-shadow:inset 4px 0 0 #bd1730,inset 0 0 0 1px rgba(189,23,48,.42);

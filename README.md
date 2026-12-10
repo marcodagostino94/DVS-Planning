@@ -1,6 +1,18 @@
-# Planning DVS 51.10 — Backup Agent 2.4.1
+# Planning DVS 51.12 — Backup Agent 2.4.1
 
-## Novità 51.10
+## Novità 51.12
+Le card mostrano tutti i passaggi della catena di variazioni, in ordine cronologico, con una riga VARIATO DAL giorno mese - MAIL (o NON UFFICIALE) per passaggio. Lo storico è ricostruito dai collegamenti esistenti: non richiede nuove SQL e non modifica i conteggi. Le note personali rimangono visibili. Le catene prive di collegamenti non possono essere ricostruite. Backup Agent 2.4.1 invariato.
+
+## Modifiche precedenti
+- Origini delle variazioni ufficiali collegate nascoste nel Planning; dati e collegamenti conservati.
+- Destinazione ufficiale: nota visualizzata come VARIATO DAL giorno mese - MAIL.
+- Variazioni non ufficiali: origine con X e comportamento precedente conservati.
+- Origini storiche prive di collegamento: restano visibili perché non è possibile stabilirne lo stato ufficiale.
+- Non eseguiti: solo produzione, programma, / e NON ESEGUITO. Orario, lavorazione, assegnazione e altre note restano nei dati.
+- Conservati allineamento e riempimento delle card.
+- Nessuna nuova SQL. Backup Agent 2.4.1 invariato.
+
+## Disposizione compatta precedente
 Nel Planning il turno NON ESEGUITO ha una sola diagonale / nello stesso stile della X; la nota rossa NON ESEGUITO resta visibile. I turni variati conservano la X.
 La disposizione mantiene il numero massimo effettivo di turni presenti in una singola giornata della sala, senza righe riservate ai non eseguiti. Un solo turno conserva la disposizione normale e il riempimento precedente. Nei giorni con più turni, l’ordine segue l’orario; a parità d’orario i non eseguiti precedono gli altri, con criteri stabili. La diagonale e la nota non aggiungono posizioni vuote. Su iPhone resta il riempimento dell’intera altezza disponibile.
 Aggiornamento dalla 51.9 aggiornata: pubblicare soltanto i file dell’app. Nessuna nuova SQL. Agent 2.4.1 invariato: non reinstallarlo se già presente. Questa modifica riguarda la visualizzazione del Planning, non l’esportazione Excel.
@@ -64,4 +76,4 @@ Verifica 51.9: sintassi JavaScript, rendering dei Riepiloghi e confronto delle f
 
 Verifica azione multipla 51.9 aggiornata: SQL 006 provata su PostgreSQL locale con selezioni miste, ripristino multiplo, conflitti tra i turni ripristinati e turni esterni, rollback completo su errore o dati obsoleti. Nessuna scrittura sul database reale.
 
-Verifica 51.10: sintassi JavaScript e casi di allineamento con input in ordine diverso, posizioni mancanti, più turni alla stessa ora, blocchi sala e sale senza non eseguiti. Verificati SVG diagonale/X e conservazione nota; SQL e installer identici alla 51.9. Verifica visiva sui dispositivi da effettuare nel test dell’utente: browser locale non disponibile.
+Verifica 51.12: sintassi JavaScript e casi di allineamento con input in ordine diverso, posizioni mancanti, più turni alla stessa ora, blocchi sala e sale senza non eseguiti. Verificati SVG diagonale/X e conservazione nota; SQL e installer identici alla 51.9. Verifica visiva sui dispositivi da effettuare nel test dell’utente: browser locale non disponibile.
