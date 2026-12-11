@@ -1,0 +1,7 @@
+Planning DVS 51.14
+- Consuntivi mensili per programma: griglia, turni, ore, settimane, sale contemporanee, doppia postazione.
+- Inclusi e distinti non eseguiti e provvisori; settimane e variazioni ufficiali coerenti con il Planning/Schema turni.
+- Conferma consuntivo condivisa con nome e data, invalidazione persistente e riconferma dopo modifiche.
+- Nuova migrazione SQL 007_consuntivi.sql: da eseguire prima dell'uso delle approvazioni.
+- Nuove icone di navigazione; Riepiloghi rinominato Resoconto dipendenti.
+- Backup Agent 2.4.1 invariato.
