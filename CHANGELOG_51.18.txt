@@ -1,0 +1,2 @@
+Planning DVS 51.18
+Consuntivi: prima le produzioni non RAI, poi i programmi RAI. Ordinamento applicato anche al selettore programmi. Nessun nuovo SQL.

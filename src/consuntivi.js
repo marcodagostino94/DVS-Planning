@@ -55,7 +55,7 @@ function consuntiviModel(allShifts, links, month) {
     // Canonical snapshot: physical room/staff identity is deliberately not a metric.
     g.signature=JSON.stringify(g.items.map(s=>[s.id,s.date,s.range,s.production,s.film,s.workType,s.isVariable,s.isDoubleStation,s.isNotExecuted,s.status,s.color]).sort((a,b)=>String(a[0]).localeCompare(String(b[0]))));
   }
-  return [...groups.values()].sort((a,b)=>a.production.localeCompare(b.production,'it')||a.program.localeCompare(b.program,'it'));
+  return [...groups.values()].sort((a,b)=>Number(a.production.trim().toUpperCase()==='RAI')-Number(b.production.trim().toUpperCase()==='RAI')||a.production.localeCompare(b.production,'it')||a.program.localeCompare(b.program,'it'));
 }
 (()=>{
  const monthSelect=document.getElementById('consuntiviMonthSelect'), yearSelect=document.getElementById('consuntiviYearSelect'), programSelect=document.getElementById('consuntiviProgramSelect'), list=document.getElementById('consuntiviList');

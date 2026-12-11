@@ -1,3 +1,7 @@
+# Planning DVS 51.18
+
+Consuntivi ordinati con produzioni non RAI prima e RAI dopo; ordine alfabetico per produzione e programma nei due gruppi. Vale anche per il selettore. Conteggi e approvazioni invariati. Nessun nuovo SQL.
+
 # Planning DVS 51.17
 
 Nei Consuntivi le card Grafica, Color e Sound hanno colori più intensi. Edit e turni provvisori mantengono lo stile precedente. Nessun nuovo SQL; Backup Agent invariato.

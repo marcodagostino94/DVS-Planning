@@ -1,2 +1,0 @@
-Planning DVS 51.17
-Consuntivi: Grafica, Color e Sound con riempimenti più saturi. Edit e provvisori invariati. Nessun nuovo SQL.
