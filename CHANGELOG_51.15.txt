@@ -1,2 +1,0 @@
-Planning DVS 51.15
-Consuntivi: righe stabili, separatori sottili, orari nascosti, contenimento testi e annullamento approvazione (SQL 008).

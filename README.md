@@ -1,3 +1,11 @@
+# Planning DVS 51.17
+
+Nei Consuntivi le card Grafica, Color e Sound hanno colori più intensi. Edit e turni provvisori mantengono lo stile precedente. Nessun nuovo SQL; Backup Agent invariato.
+
+# Planning DVS 51.16
+
+Ripristinata la visibilità dei separatori settimanali nei Consuntivi: linee rosse da 2 px. Nessun nuovo SQL rispetto alla 51.15, Backup Agent invariato.
+
 # Planning DVS 51.15 — Correzioni Consuntivi
 
 Eseguire su Supabase `database/008_annulla_consuntivo.sql` dopo la 007 già applicata. Poi pubblicare i file e ricaricare l’app.

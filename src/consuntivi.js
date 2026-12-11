@@ -73,8 +73,9 @@ function consuntiviModel(allShifts, links, month) {
  }
  function card(s){
    const ne=isNotExecutedShift(s), provisional=s.status==='provvisorio';
+   const emphasized=['GRAFICA','COLOR','SOUND'].includes(String(s.workType||'').trim().toUpperCase());
    const rgb=(FILM_COLORS[paletteKey(s.color)]||FILM_COLORS.blue).rgb;
-   return `<article class="cons-card ${ne?'cons-ne':''} ${provisional?'cons-provisional':''}" style="--cons-rgb:${rgb}" title="${escapeHtml(s.range.error||planningCardNote(s))}"><span>${escapeHtml(s.workType||'EDIT')}</span>${s.isVariable?'<b>VARIABILE</b>':''}${s.isDoubleStation?'<b class="cons-dp">DP</b>':''}${ne?'<b class="cons-ne-label">NON<br>ESEGUITO</b>':''}${provisional?'<small title="Provvisorio">PROVV.</small>':''}${s.range.error?'<b>ORARIO DA VERIFICARE</b>':''}</article>`;
+   return `<article class="cons-card ${emphasized?'cons-emphasized':''} ${ne?'cons-ne':''} ${provisional?'cons-provisional':''}" style="--cons-rgb:${rgb}" title="${escapeHtml(s.range.error||planningCardNote(s))}"><span>${escapeHtml(s.workType||'EDIT')}</span>${s.isVariable?'<b>VARIABILE</b>':''}${s.isDoubleStation?'<b class="cons-dp">DP</b>':''}${ne?'<b class="cons-ne-label">NON<br>ESEGUITO</b>':''}${provisional?'<small title="Provvisorio">PROVV.</small>':''}${s.range.error?'<b>ORARIO DA VERIFICARE</b>':''}</article>`;
  }
  function render(){
    if(!visible())return;
