@@ -1,3 +1,17 @@
+# Planning DVS 51.15 — Correzioni Consuntivi
+
+Eseguire su Supabase `database/008_annulla_consuntivo.sql` dopo la 007 già applicata. Poi pubblicare i file e ricaricare l’app.
+
+- Separatore settimanale sottile e contenuto confinato alle card.
+- Orario nascosto solo nelle card: ore e contemporaneità ancora calcolate sugli orari.
+- Righe ordinate con preferenza stabile per la sala fisica, senza aumentare il totale per i cambi sala. Quando una riga è già occupata da un turno sovrapposto viene usata una riga libera.
+- Pulsante Annulla approvazione con conferma: elimina solo la conferma, non i turni. Controlla che l’approvazione non sia stata sostituita nel frattempo.
+- Backup Agent invariato.
+
+Verifica: sintassi JavaScript e test di continuità delle doppie postazioni con identificativi in ordine diverso; cambi sala con un solo turno giornaliero mantengono una sola riga. Ore e conteggi invariati. Resa finale Safari da verificare sul dispositivo.
+
+## Documentazione delle funzioni introdotte nella 51.14
+
 # Planning DVS 51.14
 
 ## Installazione
