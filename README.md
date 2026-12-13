@@ -1,3 +1,7 @@
+# Planning DVS 51.20
+
+Remoto 4 nel Planning, dashboard, selettori e stampa. Prima della pubblicazione eseguire database/009_remoto_4.sql dopo 001–008. Backup Agent invariato: export Excel di Remoto 4 non verificato.
+
 # Planning DVS 51.19
 
 Resoconto dipendenti: intera riga verde per chi ha tutti i turni del mese confermati. Righe bianche anche in caso di conferma parziale. Selezione con bordo rosso. Nessun nuovo SQL.

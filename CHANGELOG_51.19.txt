@@ -1,2 +1,0 @@
-Planning DVS 51.19
-Resoconto dipendenti: intera riga verde per chi ha tutti i turni del mese confermati. Righe bianche anche in caso di conferma parziale. Selezione con bordo rosso. Nessun nuovo SQL.

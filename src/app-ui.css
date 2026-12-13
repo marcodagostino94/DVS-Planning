@@ -71,9 +71,9 @@
  #dashboardView .overview-wing{padding-top:14px;padding-bottom:14px}
  #dashboardView .office-list{display:grid;flex:1 1 0;min-height:0;overflow:hidden;gap:0}
  #dashboardView #officeChinottoList{grid-template-rows:minmax(0,5fr) minmax(0,5fr)}
- #dashboardView #officeCarsoList{grid-template-rows:minmax(0,5fr) minmax(0,3fr)}
+ #dashboardView #officeCarsoList{grid-template-rows:minmax(0,5fr) minmax(0,4fr)}
  #dashboardView .office-group{display:grid;grid-template-rows:repeat(5,minmax(0,1fr));min-height:0}
- #dashboardView #officeCarsoList .office-group:last-child{grid-template-rows:repeat(3,minmax(0,1fr))}
+ #dashboardView #officeCarsoList .office-group:last-child{grid-template-rows:repeat(4,minmax(0,1fr))}
  #dashboardView .overview-room{height:auto;min-height:0}
 }
 
