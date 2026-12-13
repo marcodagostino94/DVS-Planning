@@ -2732,11 +2732,11 @@ html.is-ipad-desktop .iphone-shift-menu { display:none !important; }
 html.is-iphone-device .shift-note { white-space:pre-wrap!important; }
 
 /* 51.13 — selection and provisional shifts in employee summaries. */
+#summariesView .summary-employee-row {background:#fff}
+#summariesView .summary-employee-row.is-complete {background:#c9efd8;color:#14482e}
 #summariesView .summary-employee-row.is-active {
-  background:#f7e5e8;
-  box-shadow:inset 4px 0 0 #bd1730,inset 0 0 0 1px rgba(189,23,48,.42);
+  box-shadow:inset 4px 0 0 #bd1730,inset 0 0 0 2px #bd1730;
 }
-#summariesView .summary-employee-row.is-active .summary-employee-name {color:#99162b}
 #summariesView .summary-employee-row:focus-visible {outline:2px solid #bd1730;outline-offset:-3px}
 #summariesView .summary-shift-item.is-provisional {
   background:#fcebed;

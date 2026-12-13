@@ -1,3 +1,7 @@
+# Planning DVS 51.19
+
+Resoconto dipendenti: intera riga verde per chi ha tutti i turni del mese confermati. Righe bianche anche in caso di conferma parziale. Selezione con bordo rosso. Nessun nuovo SQL.
+
 # Planning DVS 51.18
 
 Consuntivi ordinati con produzioni non RAI prima e RAI dopo; ordine alfabetico per produzione e programma nei due gruppi. Vale anche per il selettore. Conteggi e approvazioni invariati. Nessun nuovo SQL.
