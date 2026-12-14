@@ -1,3 +1,0 @@
-Planning DVS 51.20
-
-Remoto 4 nel Planning, dashboard, selettori e stampa. Prima della pubblicazione eseguire database/009_remoto_4.sql dopo 001–008. Backup Agent invariato: export Excel di Remoto 4 non verificato.

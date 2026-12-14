@@ -1,0 +1,9 @@
+Planning DVS 51.21 — Backup Agent 2.5.0
+
+Dopo la pubblicazione scaricare il nuovo pacchetto da Backup e installarlo sul Mac autorizzato. Avviare un backup manuale.
+Nessuna nuova migrazione rispetto alla 51.20 con SQL fino a 009 applicati.
+DVS_Backup_Storico/ANNO/giorno mese: 10 giornate distinte; una seconda esecuzione sostituisce la stessa giornata.
+Al decimo giorno salvato del nuovo anno rimane l'ultima copia valida dell'anno precedente.
+Gli archivi storici mancanti vengono creati una volta. I JSON correnti comprendono tutte le annualità e le approvazioni dei consuntivi.
+Il file backup-completo.json contiene le impronte di controllo. Modificare una copia degli Excel fuori dall'archivio.
+Excel: 12 mesi, 15 sale e Remoto 1–4, grafica Rev5, note e storico variazioni. Blocchi sala conservati nel JSON.
