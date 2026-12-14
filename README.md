@@ -1,3 +1,10 @@
+# Planning DVS 51.22 — Consuntivi
+Prima della pubblicazione eseguire database/010_consuntivi_mese.sql in Supabase.
+La conferma verifica il mese del Planning, con settimane complete e catene di variazioni anche fuori mese.
+Nessuna reinstallazione del Backup Agent 2.5.0. Nessuna modifica alle approvazioni esistenti.
+
+## Versioni precedenti
+
 # Planning DVS 51.21 — Backup Agent 2.5.0
 
 Dopo la pubblicazione scaricare il nuovo pacchetto da Backup e installarlo sul Mac autorizzato. Avviare un backup manuale.

@@ -1,3 +1,19 @@
+// The server independently computes this same closed set before approval.
+function consuntiviMonthSnapshot(raw,dates) {
+  const first=dates[0],last=dates[dates.length-1],adjacent=new Map();
+  function add(a,b) {
+    if(!adjacent.has(a)) adjacent.set(a,[]);
+    adjacent.get(a).push(b);
+  }
+  for(const v of raw.variations) {
+    add(v.source_id,v.target_id);
+    add(v.target_id,v.source_id);
+  }
+  const ids=new Set(raw.shifts.filter(s=>s.shift_date>=first && s.shift_date<=last).map(s=>s.id));
+  // Set iteration also visits newly discovered ids, once each.
+  for(const id of ids) for(const next of adjacent.get(id)||[]) ids.add(next);
+  return {shifts:raw.shifts.filter(s=>ids.has(s.id)),variations:raw.variations.filter(v=>ids.has(v.source_id))};
+}
 /* Consuntivi: read-only projection of shifts; approval is the only write. */
 function consuntiviModel(allShifts, links, month) {
   const [year, m] = month.split('-').map(Number);
@@ -124,12 +140,13 @@ function consuntiviModel(allShifts, links, month) {
    if(!confirm(`Confermare ${g.program} · ${selectedMonth}?\n${g.items.length} turni, ${schemaHours(g.minutes)} ore, inclusi ${g.nonExecuted} non eseguiti.\nL’approvazione sarà visibile a tutti con il tuo nome.`))return;
    busy=true;render();
    try {
-     const snapshot=window.consuntiviRawSnapshot;
-     if(!snapshot)throw new Error('Ricarica i dati prima di confermare.');
-     const {error}=await db.rpc('approve_consuntivo',{p_month:selectedMonth,p_production:g.production,p_program:g.program,p_profile_id:String(activeProfile.id),p_signature:g.signature,p_dependencies:[...g.dependencies],p_expected_shifts:snapshot.shifts,p_expected_variations:snapshot.variations});
+     const raw=window.consuntiviRawSnapshot;
+     if(!raw)throw new Error('Ricarica i dati prima di confermare.');
+     const snapshot=consuntiviMonthSnapshot(raw,g.dates);
+     const {error}=await db.rpc('approve_consuntivo_month',{p_month:selectedMonth,p_production:g.production,p_program:g.program,p_profile_id:String(activeProfile.id),p_signature:g.signature,p_dependencies:[...g.dependencies],p_expected_shifts:snapshot.shifts,p_expected_variations:snapshot.variations});
      if(error)throw error;
      showToast('Consuntivo approvato.');await refresh();
-   }catch(error){showToast(`Approvazione non salvata: ${error.message}`);await loadSupabaseData();}
+   }catch(error){showToast(`Approvazione non salvata: ${error.code==='57014'?'tempo scaduto. Verifica lo stato e riprova.':error.message}`);await loadSupabaseData();}
    finally{busy=false;render();}
  });
  // Refetch on returning to the app; do not rely solely on a live channel.
