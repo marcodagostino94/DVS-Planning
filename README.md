@@ -1,3 +1,9 @@
+# Planning DVS 51.23 — Planning sale
+
+Tornano visibili con la X anche i turni di origine delle variazioni ufficiali già registrate.
+Restano invariati disponibilità, conteggi, note, variazioni non ufficiali e non eseguiti.
+Nessun nuovo SQL rispetto alla 51.22. Backup Agent 2.5.0 invariato.
+
 # Planning DVS 51.22 — Consuntivi
 Prima della pubblicazione eseguire database/010_consuntivi_mese.sql in Supabase.
 La conferma verifica il mese del Planning, con settimane complete e catene di variazioni anche fuori mese.
